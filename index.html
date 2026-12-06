@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ФИГУРА</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="flash"></div>
+  <div id="vignette"></div>
+  <div id="scan"></div>
+
+  <div id="hud">
+    <div id="objective">Осмотри дом. Не задерживай взгляд.</div>
+    <div id="location"></div>
+    <div id="battery">фонарик</div>
+    <div id="note"></div>
+    <div id="prompt"></div>
+    <div id="cross"><span></span></div>
+  </div>
+
+  <div id="menu">
+    <div class="panel">
+      <p class="kicker">плохая плёнка / первый взгляд</p>
+      <h1>ФИГУРА</h1>
+      <p class="lead">Она стоит в углах. Иногда выходит. И сразу её нет.</p>
+      <ul>
+        <li><b>WASD</b> или <b>ЦФЫВ</b> — идти</li>
+        <li><b>мышь</b> — смотреть</li>
+        <li><b>Shift</b> — бежать</li>
+        <li><b>F</b> — фонарик</li>
+        <li><b>E</b> — взять</li>
+      </ul>
+      <p class="start" id="menu-action">кликни, чтобы войти</p>
+      <p class="boot" id="boot-error"></p>
+    </div>
+  </div>
+
+  <div id="ending" hidden>
+    <div class="panel">
+      <p class="kicker">конец плёнки</p>
+      <h1>Ты вышел</h1>
+      <p class="lead">Дверь за спиной закрылась. В углах крыльца никого нет. Пока.</p>
+      <p class="start">кликни, чтобы вернуться</p>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

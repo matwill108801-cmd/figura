@@ -1,0 +1,10 @@
+---
+description: After each horror game update, push to GitHub Pages and share the play link
+alwaysApply: true
+---
+
+# Publish the game
+
+After you change the playable horror game in this project, commit the update and push it to the public GitHub repository, then keep GitHub Pages serving the site. In the reply, include the public play link so anyone can open the game.
+
+Do not force-push. Do not change git config. Do not commit secrets.
