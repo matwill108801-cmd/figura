@@ -56,6 +56,7 @@ let battery = 100;
 let lightOn = true;
 let hasKey = false;
 let hasLever = false;
+let hasChain = false;
 let hasShard = false;
 let won = false;
 let started = false;
@@ -225,14 +226,14 @@ function cut(a, b, gaps) {
   return segs;
 }
 
-function addWall(x1, z1, x2, z2, y, matName, h = WALL_H, tint = 0xffffff) {
+function addWall(x1, z1, x2, z2, y, matName, h = WALL_H, tint = 0xffffff, solid = true) {
   if (Math.abs(z1 - z2) < 1e-4 && x1 > x2) [x1, x2] = [x2, x1];
   if (Math.abs(x1 - x2) < 1e-4 && z1 > z2) [z1, z2] = [z2, z1];
   const dx = x2 - x1;
   const dz = z2 - z1;
   const len = Math.hypot(dx, dz);
   if (len < 0.04) return;
-  colliders.push({ x1, z1, x2, z2 });
+  if (solid) colliders.push({ x1, z1, x2, z2 });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.16), mapped(matName, len / 1.5, h / 1.5, tint));
   mesh.position.set((x1 + x2) / 2, y + h / 2, (z1 + z2) / 2);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(dx / len, 0, dz / len));
@@ -307,7 +308,7 @@ function addRoom(r) {
   if (!skip.has("w")) for (const [a, b] of cut(z0, z1, gaps("w"))) addWall(x0, a, x0, b, r.y, r.wall, h, tint);
   if (!skip.has("e")) for (const [a, b] of cut(z0, z1, gaps("e"))) addWall(x1, a, x1, b, r.y, r.wall, h, tint);
   addFloor(r.x, r.z, r.w, r.d, r.y, r.name, r.floor, r.holes);
-  if (r.ceil !== false) addCeil(r.x, r.z, r.w, r.d, r.y + (r.ceilH || h), r.wall);
+  if (r.ceil !== false) addCeil(r.x, r.z, r.w, r.d, r.y + (r.ceilH || h), r.wall, r.ceilHoles);
 }
 
 function solidBox(w, h, d, x, bottom, z, mat, solid = true) {
@@ -352,18 +353,20 @@ const rooms = [
   { name: "Прихожая", x: 0, z: 2, w: 8, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["e"], gaps: [{ side: "s", from: 3, to: 5 }, { side: "e", from: 4, to: 7 }] },
   { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", skip: ["n"], gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
   { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [{ side: "w", from: 2, to: 4.5 }] },
-  { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", skip: ["w"], gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
-  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.05, z: 21, w: 3.05, d: 5.25 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "e", from: 18.2, to: 20.8 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
+  { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", skip: ["w", "s"], gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
+  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.05, z: 21, w: 3.05, d: 5.25 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "e", from: 18.2, to: 20.8 }, { side: "n", from: 4.2, to: 6.9 }, { side: "n", from: 11, to: 14 }] },
   { name: "Кладовая", x: 16, z: 17.4, w: 6, d: 5.4, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [] },
-  { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, skip: ["s"], gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
-  { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, skip: ["s"], gaps: [{ side: "s", from: 11, to: 14 }] },
+  { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, skip: ["s"], gaps: [], ceilHoles: [{ x: 4.15, z: 26.02, w: 2.8, d: 1.4 }] },
+  { name: "Чаща", x: 10, z: 26, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, skip: ["s"], gaps: [] },
 ];
 
 for (const room of rooms) addRoom(room);
 
-addWall(4.15, 21, 4.15, 26.05, -3, "concrete", 3.05, 0x887878);
-addWall(6.95, 21, 6.95, 26.05, -3, "concrete", 3.05, 0x887878);
-addWall(-8, 26.02, 4.15, 26.02, -3, "concrete", 2.5, 0x887878);
+addWall(4, 21, 4, 26, -3, "concrete", 2.98, 0x887878);
+addWall(4.2, 26, 6.9, 26, 0, "plaster", 2.7, 0xffffff, false);
+addWall(6.95, 21, 6.95, 26.02, -3, "concrete", 3.02, 0x887878);
+addWall(-8, 26, 4.15, 26, -3, "concrete", 2.5, 0x887878);
+addWall(6.95, 26, 8, 26, -3, "concrete", 2.5, 0x887878);
 addWall(16, 26, 34, 26, 0, "thicket", 4.4, 0x3a3428);
 
 const STAIR = { x0: 4.35, x1: 6.75, z0: 21, z1: 26.05, count: 8, drop: 3 };
@@ -389,6 +392,14 @@ for (const barY of [0.32, 0.68]) {
 }
 hatch.position.set(5.55, 0, 21.02);
 scene.add(hatch);
+const woodsGate = new THREE.Group();
+for (const barY of [0.38, 0.86, 1.34]) {
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.12, 0.08), woodMat);
+  plank.position.set(0, barY, 0);
+  woodsGate.add(plank);
+}
+woodsGate.position.set(12.5, 0, 25.96);
+scene.add(woodsGate);
 solidBox(1.2, 0.72, 0.48, 20.5, 0, 21.5, woodMat);
 const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a1412 });
 ps1(darkMat);
@@ -430,8 +441,9 @@ addNote(0.16, 5.2, 0, "Не смотри в углы. Если она выйде
 addNote(15.82, 17.55, 0, "Рычаг от подвала лежит в кладовой. Без него вниз не спуститься.", -Math.PI / 2);
 addNote(16.4, 7.82, 0, "В шкафу темно. Так и должно быть.", Math.PI);
 addNote(14.4, 14.82, 0, "Осколок на полу. Смотри на неё и ударь, пока не отвернулась.", Math.PI);
-addNote(-7.82, 34, -3, "Ключ на столе. Парадная откроется сама. Не оставайся.", Math.PI / 2);
-addNote(22, 49.75, 0, "За этой стеной нет дороги. Только дом.", Math.PI);
+addNote(-7.82, 34, -3, "На столе ключ от цепи. Парадный ключ выброшен в чащу.", Math.PI / 2);
+addNote(14.7, 25.78, 0, "Чаща за этой дверью. Цепь снять нечем — ключ в подвале.", Math.PI);
+addNote(22.3, 44.12, 0, "Парадный ключ на пне. Дальше дороги нет.", Math.PI);
 
 const leverMat = new THREE.MeshLambertMaterial({ color: 0x9a9488, emissive: 0x2a2818, emissiveIntensity: 0.4 });
 ps1(leverMat);
@@ -444,10 +456,21 @@ items.push({ type: "shard", x: 16.85, z: 12.15, mesh: shardMesh, taken: false })
 addBattery(6.2, 17.6, 0.02);
 addBattery(3.2, 38.2, -2.98);
 
+const chainMat = new THREE.MeshLambertMaterial({ color: 0x8a8478, emissive: 0x2a2818, emissiveIntensity: 0.4 });
+ps1(chainMat);
+const chainMesh = solidBox(0.22, 0.08, 0.16, -1.4, -2.26, 35.62, chainMat, false);
+items.push({ type: "chain", x: -1.4, z: 35.62, mesh: chainMesh, taken: false });
+const stumpMat = mapped("wood", 1, 1, 0x4a3428);
+solidBox(0.8, 0.42, 0.8, 23.2, 0, 43.85, stumpMat);
+solidBox(0.12, 1.35, 0.12, 22.3, 0, 44.28, stumpMat);
+solidBox(0.34, 0.2, 0.26, 21.5, 0, 42.5, darkMat);
+solidBox(0.28, 0.16, 0.3, 24.7, 0, 42.9, darkMat);
+solidBox(0.3, 0.18, 0.24, 24.5, 0, 45.1, darkMat);
 const keyMat = new THREE.MeshLambertMaterial({ color: 0xb5924a, emissive: 0x4a3814, emissiveIntensity: 0.6 });
 ps1(keyMat);
-const keyMesh = solidBox(0.28, 0.06, 0.08, -1.4, -2.26, 35.62, keyMat, false);
-items.push({ type: "key", x: -1.4, z: 35.62, mesh: keyMesh, taken: false });
+const keyMesh = solidBox(0.28, 0.06, 0.08, 23.2, 0.44, 43.32, keyMat, false);
+items.push({ type: "key", x: 23.2, z: 43.32, mesh: keyMesh, taken: false });
+addBattery(15.2, 36.4, 0.02);
 
 const doorPivot = new THREE.Group();
 doorPivot.position.set(3.02, 0, 2);
@@ -465,6 +488,8 @@ const kitchenLight = addLight(10, 2.4, 20.5, 0xffddaa, 7, 12);
 addLight(5.55, 1.35, 23.4, 0xffc9a2, 6, 9);
 addLight(5.55, -0.55, 22.4, 0xffc9a2, 5, 7);
 const basementLight = addLight(0.2, -0.9, 34, 0xaa2222, 6, 14);
+addLight(12.6, 2.4, 31, 0x6a7058, 7, 12);
+addLight(23.2, 2.1, 43.4, 0x8a9070, 8, 11);
 addLight(20, 6.5, 40, 0x8a9070, 14, 22);
 
 const moon = new THREE.Mesh(
@@ -495,8 +520,18 @@ const rand = mulberry(11);
 for (let i = 0; i < 34; i++) {
   const x = 11.4 + rand() * 21;
   const z = 29 + rand() * 19;
-  if (x > 10.6 && x < 15.4 && z < 35) continue;
-  if (Math.hypot(x - 22, z - 46) < 2.2) continue;
+  if (x > 11.05 && x < 13.95 && z < 36.5) continue;
+  const ax = 12.5;
+  const az = 34.5;
+  const bx = 23.2;
+  const bz = 43.6;
+  const pdx = bx - ax;
+  const pdz = bz - az;
+  const plen = pdx * pdx + pdz * pdz;
+  let pt = ((x - ax) * pdx + (z - az) * pdz) / plen;
+  pt = Math.max(0, Math.min(1, pt));
+  if (Math.hypot(x - (ax + pt * pdx), z - (az + pt * pdz)) < 1.6) continue;
+  if (Math.hypot(x - 23.2, z - 43.6) < 2.8) continue;
   addTree(x, z);
 }
 
@@ -608,15 +643,14 @@ const spots = [
   { x: 13.55, z: 13.6, tx: 16.2, tz: 10.2 },
   { x: 5.35, z: 17.55, tx: 13.4, tz: 22.2 },
   { x: 14.55, z: 23.7, tx: 7.2, tz: 18.4 },
-  { x: 20.4, z: 21.2, tx: 17.2, tz: 19.2 },
+  { x: 18.6, z: 19.2, tx: 16.2, tz: 19.6 },
   { x: -6.1, z: 39.8, tx: 4.2, tz: 30.2 },
   { x: 5.8, z: 29.1, tx: -4.2, tz: 38.4 },
   { x: -4.8, z: 29.4, tx: 2.4, tz: 39.6 },
   { x: 1.8, z: 39.4, tx: -5.6, tz: 31.2 },
-  { x: 16.6, z: 33.2, tx: 26.5, tz: 41 },
-  { x: 28.2, z: 37, tx: 15, tz: 43 },
-  { x: 20.2, z: 46.2, tx: 29, tz: 33 },
-  { x: 30.4, z: 43.5, tx: 16, tz: 35 },
+  { x: 12.5, z: 30.2, tx: 12.6, tz: 35.5 },
+  { x: 17.2, z: 38.4, tx: 12.8, tz: 34.2 },
+  { x: 22.4, z: 42.2, tx: 16.4, tz: 37.5 },
 ];
 
 function floorInfo(x, z) {
@@ -651,6 +685,11 @@ function stairBlocks(x, z) {
   return x > 4.3 && x < 6.85 && z > 20.75 && z < 21.25;
 }
 
+function woodsBlocks(x, z) {
+  if (hasChain) return false;
+  return x > 10.95 && x < 14.05 && z > 25.72 && z < 26.22;
+}
+
 function canWalk(x, z) {
   if (!floorInfo(x, z)) return false;
   for (const w of colliders) {
@@ -659,7 +698,7 @@ function canWalk(x, z) {
   for (const s of solids) {
     if (x > s.minX - RADIUS && x < s.maxX + RADIUS && z > s.minZ - RADIUS && z < s.maxZ + RADIUS) return false;
   }
-  return !doorBlocks(x, z) && !stairBlocks(x, z);
+  return !doorBlocks(x, z) && !stairBlocks(x, z) && !woodsBlocks(x, z);
 }
 
 function ensureAudio() {
@@ -930,6 +969,16 @@ function interact() {
     setTimeout(() => {
       if (hud.note.textContent === "Холодное стекло. Смотри на неё и ударь.") hud.note.textContent = "";
     }, 2600);
+  } else if (item.type === "chain") {
+    item.taken = true;
+    item.mesh.visible = false;
+    hasChain = true;
+    woodsGate.visible = false;
+    tone(160, 0.14, 0.08, "square");
+    hud.note.textContent = "Цепь снята.";
+    setTimeout(() => {
+      if (hud.note.textContent === "Цепь снята.") hud.note.textContent = "";
+    }, 2200);
   } else if (item.type === "key") {
     item.taken = true;
     item.mesh.visible = false;
@@ -952,8 +1001,10 @@ function resetGame() {
   lightOn = true;
   hasKey = false;
   hasLever = false;
+  hasChain = false;
   hasShard = false;
   hatch.visible = true;
+  woodsGate.visible = true;
   won = false;
   doorAngle = 0;
   viewY = 0;
@@ -1255,12 +1306,14 @@ function update(dt) {
 
   if (hasKey) hud.objective.textContent = "Парадная открыта. Уходи.";
   else if (!hasLever) hud.objective.textContent = "Рычаг от подвала лежит в кладовой.";
-  else hud.objective.textContent = "Подвал открыт. Ключ на столе внизу.";
+  else if (!hasChain) hud.objective.textContent = "В подвале ключ от цепи. Чаща за кухней.";
+  else hud.objective.textContent = "Цепь снята. Ключ от двери лежит в чаще.";
   if (hasShard && !hasKey) hud.objective.textContent += " Осколок при тебе: смотри и бей.";
 
   const item = locked && !won ? nearestItem(1.8) : null;
   if (item && item.type === "key") hud.prompt.textContent = "E — взять ключ";
   else if (item && item.type === "lever") hud.prompt.textContent = "E — взять рычаг";
+  else if (item && item.type === "chain") hud.prompt.textContent = "E — взять ключ от цепи";
   else if (item && item.type === "shard") hud.prompt.textContent = "E — взять осколок";
   else if (item && item.type === "battery") hud.prompt.textContent = "E — батарейка";
   else hud.prompt.textContent = "";
@@ -1272,7 +1325,8 @@ function update(dt) {
   else if (
     hud.note.textContent !== "Где-то открылась дверь." &&
     hud.note.textContent !== "Подвал открылся." &&
-    hud.note.textContent !== "Холодное стекло. Смотри на неё и ударь."
+    hud.note.textContent !== "Холодное стекло. Смотри на неё и ударь." &&
+    hud.note.textContent !== "Цепь снята."
   ) hud.note.textContent = "";
 
   const nearFigure = figure.mode !== "gone" && watchedDist < 7;
