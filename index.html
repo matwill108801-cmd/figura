@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ФИГУРА</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script type="importmap">
   {
     "imports": {
@@ -32,7 +32,7 @@
       <div class="menu-copy">
         <p class="kicker" id="menu-kicker">хоррор от первого лица</p>
         <h1 id="menu-title">ФИГУРА</h1>
-        <p class="lead" id="menu-lead">Она выходит только туда, куда ты смотришь. Найди рычаг, потом ключ, и уходи.</p>
+        <p class="lead" id="menu-lead">Дождь загнал тебя в дом. Можно уйти с ключом. Можно разбить её осколком.</p>
         <button id="play" type="button">Играть</button>
         <p class="boot" id="boot-error"></p>
       </div>
@@ -44,21 +44,30 @@
           <li><b>Shift</b> — бежать</li>
           <li><b>F</b> — фонарик</li>
           <li><b>E</b> — взять</li>
+          <li><b>ЛКМ</b> — осколок</li>
           <li><b>Esc</b> — пауза</li>
         </ul>
       </aside>
     </div>
   </div>
 
+  <div id="prologue" hidden>
+    <div class="panel">
+      <p class="kicker">пролог</p>
+      <p class="lead" id="pro-text"></p>
+      <button id="pro-next" type="button">Дальше</button>
+    </div>
+  </div>
+
   <div id="ending" hidden>
     <div class="panel">
-      <p class="kicker">конец плёнки</p>
-      <h1>Ты вышел</h1>
-      <p class="lead">Дверь за спиной закрылась. В углах крыльца никого нет. Пока.</p>
+      <p class="kicker" id="ending-kicker">конец плёнки</p>
+      <h1 id="ending-title">Ты вышел</h1>
+      <p class="lead" id="ending-lead">Дверь за спиной закрылась. В углах крыльца никого нет. Пока.</p>
       <p class="start">кликни, чтобы вернуться</p>
     </div>
   </div>
 
-  <script type="module" src="game.js?v=5"></script>
+  <script type="module" src="game.js?v=9"></script>
 </body>
 </html>

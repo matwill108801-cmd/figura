@@ -15,6 +15,12 @@ const hud = {
   menuLead: document.getElementById("menu-lead"),
   menuPlay: document.getElementById("play"),
   ending: document.getElementById("ending"),
+  endingKicker: document.getElementById("ending-kicker"),
+  endingTitle: document.getElementById("ending-title"),
+  endingLead: document.getElementById("ending-lead"),
+  prologue: document.getElementById("prologue"),
+  proText: document.getElementById("pro-text"),
+  proNext: document.getElementById("pro-next"),
   flash: document.getElementById("flash"),
   boot: document.getElementById("boot-error"),
 };
@@ -50,6 +56,7 @@ let battery = 100;
 let lightOn = true;
 let hasKey = false;
 let hasLever = false;
+let hasShard = false;
 let won = false;
 let started = false;
 let locked = false;
@@ -267,11 +274,22 @@ function addFloor(x, z, w, d, y, name, matName, holes) {
   }
 }
 
-function addCeil(x, z, w, d, y, matName) {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mapped(matName, w / 2, d / 2, 0x6a625c));
-  mesh.rotation.x = Math.PI / 2;
-  mesh.position.set(x + w / 2, y, z + d / 2);
-  scene.add(mesh);
+function addCeil(x, z, w, d, y, matName, holes) {
+  let pieces = [{ x, z, w, d }];
+  for (const hole of holes || []) {
+    const next = [];
+    for (const piece of pieces) next.push(...subtractRect(piece, hole));
+    pieces = next;
+  }
+  for (const piece of pieces) {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(piece.w, piece.d),
+      mapped(matName, piece.w / 2, piece.d / 2, 0x6a625c)
+    );
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(piece.x + piece.w / 2, y, piece.z + piece.d / 2);
+    scene.add(mesh);
+  }
 }
 
 function addRoom(r) {
@@ -335,7 +353,7 @@ const rooms = [
   { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", skip: ["n"], gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
   { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [{ side: "w", from: 2, to: 4.5 }] },
   { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", skip: ["w"], gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
-  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.2, z: 21, w: 2.75, d: 5.2 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "e", from: 18.2, to: 20.8 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
+  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.05, z: 21, w: 3.05, d: 5.25 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "e", from: 18.2, to: 20.8 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
   { name: "Кладовая", x: 16, z: 17.4, w: 6, d: 5.4, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [] },
   { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, skip: ["s"], gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
   { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, skip: ["s"], gaps: [{ side: "s", from: 11, to: 14 }] },
@@ -344,7 +362,7 @@ const rooms = [
 for (const room of rooms) addRoom(room);
 
 addWall(4.15, 21, 4.15, 26.05, -3, "concrete", 3.05, 0x887878);
-addWall(6.95, 21, 6.95, 26.05, -3, "concrete", 5.9, 0x887878);
+addWall(6.95, 21, 6.95, 26.05, -3, "concrete", 3.05, 0x887878);
 addWall(-8, 26.02, 4.15, 26.02, -3, "concrete", 2.5, 0x887878);
 addWall(16, 26, 34, 26, 0, "thicket", 4.4, 0x3a3428);
 
@@ -363,8 +381,13 @@ for (let i = 0; i < STAIR.count; i++) {
 }
 
 const woodMat = mapped("wood", 1, 1, 0x8a7060);
-const hatch = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.05, 0.16), woodMat);
-hatch.position.set(5.55, 0.62, 21.02);
+const hatch = new THREE.Group();
+for (const barY of [0.32, 0.68]) {
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.1, 0.08), woodMat);
+  plank.position.set(0, barY, 0);
+  hatch.add(plank);
+}
+hatch.position.set(5.55, 0, 21.02);
 scene.add(hatch);
 solidBox(1.2, 0.72, 0.48, 20.5, 0, 21.5, woodMat);
 const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a1412 });
@@ -406,7 +429,7 @@ scene.add(mirror);
 addNote(0.16, 5.2, 0, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.", Math.PI / 2);
 addNote(15.82, 17.55, 0, "Рычаг от подвала лежит в кладовой. Без него вниз не спуститься.", -Math.PI / 2);
 addNote(16.4, 7.82, 0, "В шкафу темно. Так и должно быть.", Math.PI);
-addNote(14.4, 14.82, 0, "Она любит, когда гаснет свет.", Math.PI);
+addNote(14.4, 14.82, 0, "Осколок на полу. Смотри на неё и ударь, пока не отвернулась.", Math.PI);
 addNote(-7.82, 34, -3, "Ключ на столе. Парадная откроется сама. Не оставайся.", Math.PI / 2);
 addNote(22, 49.75, 0, "За этой стеной нет дороги. Только дом.", Math.PI);
 
@@ -414,6 +437,10 @@ const leverMat = new THREE.MeshLambertMaterial({ color: 0x9a9488, emissive: 0x2a
 ps1(leverMat);
 const leverMesh = solidBox(0.36, 0.1, 0.12, 20.5, 0.74, 21.5, leverMat, false);
 items.push({ type: "lever", x: 20.5, z: 21.5, mesh: leverMesh, taken: false });
+const shardMat = new THREE.MeshLambertMaterial({ color: 0xd8e4ea, emissive: 0x334048, emissiveIntensity: 0.7 });
+ps1(shardMat);
+const shardMesh = solidBox(0.16, 0.04, 0.22, 16.85, 0.02, 12.15, shardMat, false);
+items.push({ type: "shard", x: 16.85, z: 12.15, mesh: shardMesh, taken: false });
 addBattery(6.2, 17.6, 0.02);
 addBattery(3.2, 38.2, -2.98);
 
@@ -436,6 +463,7 @@ const bedLight = addLight(16.2, 2.35, 4.2, 0xffaa88, 3.2, 9);
 addLight(15.2, 2.35, 12, 0x8aaa88, 4.5, 9);
 const kitchenLight = addLight(10, 2.4, 20.5, 0xffddaa, 7, 12);
 addLight(5.55, 1.35, 23.4, 0xffc9a2, 6, 9);
+addLight(5.55, -0.55, 22.4, 0xffc9a2, 5, 7);
 const basementLight = addLight(0.2, -0.9, 34, 0xaa2222, 6, 14);
 addLight(20, 6.5, 40, 0x8a9070, 14, 22);
 
@@ -486,7 +514,7 @@ const figure = {
   mode: "gone",
   timer: 0,
   grace: 0,
-  cooldown: 26,
+  cooldown: 36,
   x: 0,
   z: 0,
   tx: 0,
@@ -715,7 +743,8 @@ function placeFigure(spot, seconds) {
   figure.tx = spot.tx;
   figure.tz = spot.tz;
   figure.timer = seconds;
-  figure.grace = 0.45;
+  figure.grace = 0.7;
+  figure.stare = 0;
   figure.mesh.visible = true;
   figure.mesh.position.set(spot.x, ground.y, spot.z);
   noiseHit(0.45, 0.05, 700);
@@ -725,7 +754,7 @@ function vanish(loud) {
   const was = figure.mode !== "gone";
   figure.mode = "gone";
   figure.mesh.visible = false;
-  figure.cooldown = hasKey ? 20 + Math.random() * 12 : 28 + Math.random() * 18;
+  figure.cooldown = 40 + Math.random() * 22;
   if (was && loud) sting(1);
 }
 
@@ -794,7 +823,7 @@ function pickVisibleSpot() {
 function trySpawn() {
   const spot = pickVisibleSpot();
   if (!spot) {
-    figure.cooldown = 1.2;
+    figure.cooldown = 8;
     return;
   }
   placeFigure(spot, 2.4 + Math.random() * 2.2);
@@ -814,30 +843,18 @@ function updateFigure(dt) {
   forward.y = 0;
   forward.normalize();
   const dot = forward.x * (dx / dist) + forward.z * (dz / dist);
-  const looking = dot > 0.88 && dist < 14;
 
   if (figure.mode === "watch") {
     figure.grace -= dt;
     figure.timer -= dt;
-    if (dot < 0.35) figure.unseen = (figure.unseen || 0) + dt;
-    else figure.unseen = 0;
-    if (figure.unseen > 0.35) {
-      const next = pickVisibleSpot();
-      figure.unseen = 0;
-      if (next) placeFigure(next, Math.max(1.6, figure.timer));
-      else {
-        figure.mode = "gone";
-        figure.mesh.visible = false;
-        figure.cooldown = 1.4;
-      }
-    } else if (figure.grace <= 0 && looking) startLunge();
-    else if (dist < 2.05) startBolt();
-    else if (figure.timer <= 0) {
-      const roll = Math.random();
-      if (roll < 0.4) vanish(false);
-      else if (roll < 0.7) startLunge();
-      else startBolt();
-    }
+    const seen = dot > 0.72 && dist < 14;
+    if (seen && figure.grace <= 0) figure.stare = (figure.stare || 0) + dt;
+    else figure.stare = 0;
+    const hold = hasShard ? 2.6 : 0.4;
+    if (figure.stare > hold) {
+      tone(70, 0.18, 0.07, "sine");
+      vanish(false);
+    } else if (figure.timer <= 0) vanish(false);
   } else if (figure.mode === "lunge" || figure.mode === "bolt") {
     const k = Math.min(1, dt * (figure.mode === "bolt" ? 6.5 : 9));
     figure.x += (figure.tx - figure.x) * k;
@@ -904,6 +921,15 @@ function interact() {
     setTimeout(() => {
       if (hud.note.textContent === "Подвал открылся.") hud.note.textContent = "";
     }, 2200);
+  } else if (item.type === "shard") {
+    item.taken = true;
+    item.mesh.visible = false;
+    hasShard = true;
+    tone(660, 0.1, 0.07, "square");
+    hud.note.textContent = "Холодное стекло. Смотри на неё и ударь.";
+    setTimeout(() => {
+      if (hud.note.textContent === "Холодное стекло. Смотри на неё и ударь.") hud.note.textContent = "";
+    }, 2600);
   } else if (item.type === "key") {
     item.taken = true;
     item.mesh.visible = false;
@@ -926,6 +952,7 @@ function resetGame() {
   lightOn = true;
   hasKey = false;
   hasLever = false;
+  hasShard = false;
   hatch.visible = true;
   won = false;
   doorAngle = 0;
@@ -935,7 +962,7 @@ function resetGame() {
   lastRoom = "";
   figure.mode = "gone";
   figure.mesh.visible = false;
-  figure.cooldown = 26;
+  figure.cooldown = 36;
   shake = 0;
   flash = 0;
   for (const item of items) {
@@ -981,6 +1008,60 @@ document.addEventListener("mousemove", (e) => {
   pitch = Math.max(-1.2, Math.min(1.2, pitch));
 });
 
+const PROLOGUE = [
+  "Дождь закрыл фары, и я свернул к единственному свету на дороге.",
+  "Дверь этого дома была приоткрыта. Я хотел только спросить, как выехать обратно.",
+  "На пороге свет погас. Где-то внутри скрипнула половица.",
+];
+let proIndex = 0;
+
+function showEnding(kind) {
+  won = true;
+  hud.endingKicker.textContent = kind === "break" ? "она сломалась" : "конец плёнки";
+  hud.endingTitle.textContent = kind === "break" ? "Её больше нет" : "Ты вышел";
+  hud.endingLead.textContent =
+    kind === "break"
+      ? "Ты не отвёл глаз. Осколок стал тёплым, и фигура рассыпалась. В доме тихо."
+      : "Дверь за спиной закрылась. В углах крыльца никого нет. Пока.";
+  hud.ending.hidden = false;
+  hud.menu.classList.add("hidden");
+  hud.prologue.hidden = true;
+  document.exitPointerLock();
+}
+
+function banish() {
+  if (!hasShard || won || figure.mode === "gone") return false;
+  const { dot, dist } = lookAtSpot(figure.x, figure.z);
+  if (dot < 0.7 || dist > 12) return false;
+  figure.mode = "gone";
+  figure.mesh.visible = false;
+  flash = 0.9;
+  shake = 0.85;
+  tone(90, 0.4, 0.16, "sawtooth");
+  noiseHit(0.45, 0.2, 90);
+  showEnding("break");
+  return true;
+}
+
+function openPrologue() {
+  proIndex = 0;
+  hud.proText.textContent = PROLOGUE[0];
+  hud.proNext.textContent = "Дальше";
+  hud.menu.classList.add("hidden");
+  hud.prologue.hidden = false;
+}
+
+function advancePrologue() {
+  proIndex += 1;
+  if (proIndex >= PROLOGUE.length) {
+    hud.prologue.hidden = true;
+    begin();
+    return;
+  }
+  hud.proText.textContent = PROLOGUE[proIndex];
+  hud.proNext.textContent = proIndex === PROLOGUE.length - 1 ? "Войти" : "Дальше";
+}
+
 async function begin() {
   ensureAudio();
   if (audioCtx && audioCtx.state !== "running") await audioCtx.resume();
@@ -991,9 +1072,22 @@ async function begin() {
 
 hud.menuPlay.addEventListener("click", (event) => {
   event.stopPropagation();
+  if (!started && !won) {
+    openPrologue();
+    return;
+  }
   begin();
 });
+hud.proNext.addEventListener("click", (event) => {
+  event.stopPropagation();
+  advancePrologue();
+});
 hud.ending.addEventListener("click", begin);
+
+document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || !locked || won) return;
+  banish();
+});
 
 document.addEventListener("pointerlockchange", () => {
   locked = document.pointerLockElement === renderer.domElement;
@@ -1001,6 +1095,7 @@ document.addEventListener("pointerlockchange", () => {
   document.body.classList.toggle("menu", !locked);
   if (locked) {
     hud.menu.classList.add("hidden");
+    hud.prologue.hidden = true;
     hud.ending.hidden = true;
   } else if (!won) {
     hud.menu.classList.remove("hidden");
@@ -1010,7 +1105,7 @@ document.addEventListener("pointerlockchange", () => {
       hud.menuPlay.textContent = "Продолжить";
     } else {
       hud.menuKicker.textContent = "хоррор от первого лица";
-      hud.menuLead.textContent = "Она выходит только туда, куда ты смотришь. Найди рычаг, потом ключ, и уходи.";
+      hud.menuLead.textContent = "Дождь загнал тебя в дом. Можно уйти с ключом. Можно разбить её осколком.";
       hud.menuPlay.textContent = "Играть";
     }
   }
@@ -1071,12 +1166,7 @@ function update(dt) {
     if (hasKey) doorAngle = Math.min(1.35, doorAngle + dt * 1.4);
     doorPivot.rotation.y = -doorAngle;
 
-    if (hasKey && player.z < -1.15 && player.x > 2.2 && player.x < 5.8) {
-      won = true;
-      document.exitPointerLock();
-      hud.ending.hidden = false;
-      hud.menu.classList.add("hidden");
-    }
+    if (hasKey && player.z < -1.15 && player.x > 2.2 && player.x < 5.8) showEnding("leave");
   }
 
   const ground = floorInfo(player.x, player.z);
@@ -1166,14 +1256,24 @@ function update(dt) {
   if (hasKey) hud.objective.textContent = "Парадная открыта. Уходи.";
   else if (!hasLever) hud.objective.textContent = "Рычаг от подвала лежит в кладовой.";
   else hud.objective.textContent = "Подвал открыт. Ключ на столе внизу.";
+  if (hasShard && !hasKey) hud.objective.textContent += " Осколок при тебе: смотри и бей.";
 
   const item = locked && !won ? nearestItem(1.8) : null;
   if (item && item.type === "key") hud.prompt.textContent = "E — взять ключ";
   else if (item && item.type === "lever") hud.prompt.textContent = "E — взять рычаг";
+  else if (item && item.type === "shard") hud.prompt.textContent = "E — взять осколок";
   else if (item && item.type === "battery") hud.prompt.textContent = "E — батарейка";
   else hud.prompt.textContent = "";
+  if (!hud.prompt.textContent && hasShard && figure.mode !== "gone") {
+    const gaze = lookAtSpot(figure.x, figure.z);
+    if (gaze.dot > 0.7 && gaze.dist < 12) hud.prompt.textContent = "ЛКМ — ударить осколком";
+  }
   if (item && item.type === "note") hud.note.textContent = item.text;
-  else if (hud.note.textContent !== "Где-то открылась дверь." && hud.note.textContent !== "Подвал открылся.") hud.note.textContent = "";
+  else if (
+    hud.note.textContent !== "Где-то открылась дверь." &&
+    hud.note.textContent !== "Подвал открылся." &&
+    hud.note.textContent !== "Холодное стекло. Смотри на неё и ударь."
+  ) hud.note.textContent = "";
 
   const nearFigure = figure.mode !== "gone" && watchedDist < 7;
   if (nearFigure && Math.random() < dt * 2) noiseHit(0.12, 0.03, 500);
