@@ -11,7 +11,9 @@ const hud = {
   note: document.getElementById("note"),
   prompt: document.getElementById("prompt"),
   menu: document.getElementById("menu"),
-  menuAction: document.getElementById("menu-action"),
+  menuKicker: document.getElementById("menu-kicker"),
+  menuLead: document.getElementById("menu-lead"),
+  menuPlay: document.getElementById("play"),
   ending: document.getElementById("ending"),
   flash: document.getElementById("flash"),
   boot: document.getElementById("boot-error"),
@@ -47,6 +49,7 @@ let pitch = 0;
 let battery = 100;
 let lightOn = true;
 let hasKey = false;
+let hasLever = false;
 let won = false;
 let started = false;
 let locked = false;
@@ -332,7 +335,8 @@ const rooms = [
   { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", skip: ["n"], gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
   { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [{ side: "w", from: 2, to: 4.5 }] },
   { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", skip: ["w"], gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
-  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.2, z: 21, w: 2.75, d: 5.2 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
+  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.2, z: 21, w: 2.75, d: 5.2 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "e", from: 18.2, to: 20.8 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
+  { name: "Кладовая", x: 16, z: 17.4, w: 6, d: 5.4, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [] },
   { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, skip: ["s"], gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
   { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, skip: ["s"], gaps: [{ side: "s", from: 11, to: 14 }] },
 ];
@@ -359,6 +363,10 @@ for (let i = 0; i < STAIR.count; i++) {
 }
 
 const woodMat = mapped("wood", 1, 1, 0x8a7060);
+const hatch = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.05, 0.16), woodMat);
+hatch.position.set(5.55, 0.62, 21.02);
+scene.add(hatch);
+solidBox(1.2, 0.72, 0.48, 20.5, 0, 21.5, woodMat);
 const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a1412 });
 ps1(darkMat);
 const tileMat = mapped("tile", 1, 1);
@@ -395,13 +403,17 @@ mirror.position.set(17.78, 1.45, 12.2);
 mirror.rotation.y = -Math.PI / 2;
 scene.add(mirror);
 
-addNote(0.16, 4.4, 0, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.", Math.PI / 2);
+addNote(0.16, 5.2, 0, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.", Math.PI / 2);
+addNote(15.82, 17.55, 0, "Рычаг от подвала лежит в кладовой. Без него вниз не спуститься.", -Math.PI / 2);
 addNote(16.4, 7.82, 0, "В шкафу темно. Так и должно быть.", Math.PI);
 addNote(14.4, 14.82, 0, "Она любит, когда гаснет свет.", Math.PI);
 addNote(-7.82, 34, -3, "Ключ на столе. Парадная откроется сама. Не оставайся.", Math.PI / 2);
 addNote(22, 49.75, 0, "За этой стеной нет дороги. Только дом.", Math.PI);
 
-addBattery(16.5, 9.6, 0.02);
+const leverMat = new THREE.MeshLambertMaterial({ color: 0x9a9488, emissive: 0x2a2818, emissiveIntensity: 0.4 });
+ps1(leverMat);
+const leverMesh = solidBox(0.36, 0.1, 0.12, 20.5, 0.74, 21.5, leverMat, false);
+items.push({ type: "lever", x: 20.5, z: 21.5, mesh: leverMesh, taken: false });
 addBattery(6.2, 17.6, 0.02);
 addBattery(3.2, 38.2, -2.98);
 
@@ -484,31 +496,71 @@ const figure = {
 };
 
 function buildFigure() {
-  const mat = new THREE.MeshLambertMaterial({ color: 0x121212 });
-  ps1(mat);
+  const coat = new THREE.MeshLambertMaterial({ color: 0x3a3844 });
+  const pants = new THREE.MeshLambertMaterial({ color: 0x24222c });
+  const skin = new THREE.MeshLambertMaterial({ color: 0xa89080 });
+  const shoe = new THREE.MeshLambertMaterial({ color: 0x141414 });
+  const hair = new THREE.MeshLambertMaterial({ color: 0x14120f });
+  for (const mat of [coat, pants, skin, shoe, hair]) ps1(mat);
+
+  const faceCanvas = document.createElement("canvas");
+  faceCanvas.width = 32;
+  faceCanvas.height = 32;
+  const paint = faceCanvas.getContext("2d");
+  paint.fillStyle = "#b9a492";
+  paint.fillRect(0, 0, 32, 32);
+  paint.fillStyle = "#100c0a";
+  paint.fillRect(4, 8, 8, 8);
+  paint.fillRect(20, 8, 8, 8);
+  paint.fillRect(12, 22, 8, 3);
+  const faceMap = new THREE.CanvasTexture(faceCanvas);
+  faceMap.magFilter = THREE.NearestFilter;
+  faceMap.minFilter = THREE.NearestFilter;
+  faceMap.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.MeshLambertMaterial({ map: faceMap });
+  ps1(face);
+
   const g = figure.mesh;
-  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.28, 0.26), mat);
-  pelvis.position.set(0, 0.84, 0);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.34), mat);
-  torso.position.set(0, 1.32, 0);
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), mat);
-  neck.position.set(0, 1.72, 0);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.32), mat);
-  head.position.set(0, 1.98, 0.02);
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.14), mat);
-  armL.position.set(-0.4, 1.24, 0.02);
-  const armR = armL.clone();
-  armR.position.x = 0.4;
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), mat);
-  legL.position.set(-0.12, 0.36, 0);
-  const legR = legL.clone();
-  legR.position.x = 0.12;
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
-  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.05), eyeMat);
-  eyeL.position.set(-0.07, 2.0, -0.15);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.07;
-  g.add(pelvis, torso, neck, head, armL, armR, legL, legR, eyeL, eyeR);
+  const hips = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.24), pants);
+  hips.position.set(0, 0.96, 0);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.52, 0.28), coat);
+  torso.position.set(0, 1.3, 0);
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.26), coat);
+  shoulders.position.set(0, 1.52, 0);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.28), [skin, skin, hair, skin, face, skin]);
+  head.position.set(0, 1.78, 0);
+  g.add(hips, torso, shoulders, head);
+
+  const hangArm = (side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.34, 1.5, 0);
+    pivot.rotation.z = side * -0.28;
+    pivot.rotation.x = 0.2;
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.13), coat);
+    upper.position.y = -0.16;
+    const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.3, 0.12), coat);
+    forearm.position.set(0, -0.46, 0.04);
+    forearm.rotation.x = -0.45;
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.08), skin);
+    hand.position.set(0, -0.62, 0.1);
+    pivot.add(upper, forearm, hand);
+    g.add(pivot);
+  };
+  hangArm(-1);
+  hangArm(1);
+
+  const makeLeg = (side) => {
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.4, 0.17), pants);
+    thigh.position.set(side * 0.12, 0.7, 0);
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.15), pants);
+    shin.position.set(side * 0.12, 0.32, 0.01);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.26), shoe);
+    boot.position.set(side * 0.12, 0.06, 0.04);
+    g.add(thigh, shin, boot);
+  };
+  makeLeg(-1);
+  makeLeg(1);
+
   g.position.y = -20;
   g.visible = false;
   scene.add(g);
@@ -522,13 +574,13 @@ const spots = [
   { x: 8.95, z: 1.05, tx: 11.05, tz: 7.2 },
   { x: 11.05, z: 14.5, tx: 8.95, tz: 6.2 },
   { x: 8.95, z: 12.2, tx: 11.05, tz: 4.2 },
-  { x: 19.35, z: 1.2, tx: 13.8, tz: 3.3 },
+  { x: 19.35, z: 2.15, tx: 15.2, tz: 4.2 },
   { x: 13.4, z: 6.5, tx: 18.6, tz: 2.2 },
   { x: 17.15, z: 14.15, tx: 13.4, tz: 10.2 },
   { x: 13.55, z: 13.6, tx: 16.2, tz: 10.2 },
   { x: 5.35, z: 17.55, tx: 13.4, tz: 22.2 },
   { x: 14.55, z: 23.7, tx: 7.2, tz: 18.4 },
-  { x: 8.5, z: 18.5, tx: 13.8, tz: 23.4 },
+  { x: 20.4, z: 21.2, tx: 17.2, tz: 19.2 },
   { x: -6.1, z: 39.8, tx: 4.2, tz: 30.2 },
   { x: 5.8, z: 29.1, tx: -4.2, tz: 38.4 },
   { x: -4.8, z: 29.4, tx: 2.4, tz: 39.6 },
@@ -566,6 +618,11 @@ function doorBlocks(x, z) {
   return distToSeg(x, z, 3.05, 2, 4.95, 2) < RADIUS;
 }
 
+function stairBlocks(x, z) {
+  if (hasLever) return false;
+  return x > 4.3 && x < 6.85 && z > 20.75 && z < 21.25;
+}
+
 function canWalk(x, z) {
   if (!floorInfo(x, z)) return false;
   for (const w of colliders) {
@@ -574,7 +631,7 @@ function canWalk(x, z) {
   for (const s of solids) {
     if (x > s.minX - RADIUS && x < s.maxX + RADIUS && z > s.minZ - RADIUS && z < s.maxZ + RADIUS) return false;
   }
-  return !doorBlocks(x, z);
+  return !doorBlocks(x, z) && !stairBlocks(x, z);
 }
 
 function ensureAudio() {
@@ -685,37 +742,62 @@ function startLunge() {
 }
 
 function startBolt() {
+  const forward = new THREE.Vector3();
+  flatForward(forward);
+  const side = Math.random() < 0.5 ? 1 : -1;
+  figure.tx = player.x + forward.x * 2.4 + -forward.z * side * 3.2;
+  figure.tz = player.z + forward.z * 2.4 + forward.x * side * 3.2;
   figure.mode = "bolt";
   figure.timer = 0.7;
   sting(0.85);
 }
 
-function trySpawn() {
+function lookAtSpot(x, z) {
+  const dx = x - player.x;
+  const dz = z - player.z;
+  const dist = Math.hypot(dx, dz) || 0.001;
   const forward = new THREE.Vector3();
-  camera.getWorldDirection(forward);
-  forward.y = 0;
-  if (forward.lengthSq() < 1e-6) return;
-  forward.normalize();
-  let best = null;
-  let bestScore = -999;
-  for (const s of spots) {
-    if (!floorInfo(s.x, s.z)) continue;
-    const dx = s.x - player.x;
-    const dz = s.z - player.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < 3.4 || dist > 14) continue;
-    const dot = (forward.x * dx + forward.z * dz) / dist;
-    const score = (0.25 - dot) * 4 + Math.random();
-    if (score > bestScore) {
-      bestScore = score;
-      best = s;
+  flatForward(forward);
+  return { dist, dot: (forward.x * dx + forward.z * dz) / dist };
+}
+
+function lineClear(x, z) {
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 6;
+    const px = player.x + (x - player.x) * t;
+    const pz = player.z + (z - player.z) * t;
+    if (!floorInfo(px, pz)) return false;
+    for (const w of colliders) {
+      if (distToSeg(px, pz, w.x1, w.z1, w.x2, w.z2) < 0.22) return false;
     }
   }
-  if (!best) {
-    figure.cooldown = 2;
+  return true;
+}
+
+function pickVisibleSpot() {
+  let best = null;
+  let bestScore = -999;
+  for (const spot of spots) {
+    if (!floorInfo(spot.x, spot.z)) continue;
+    const { dist, dot } = lookAtSpot(spot.x, spot.z);
+    if (dist < 4.2 || dist > 12 || dot < 0.42) continue;
+    if (!lineClear(spot.x, spot.z)) continue;
+    const score = -Math.abs(dot - 0.68) * 4 + Math.random() * 0.35;
+    if (score > bestScore) {
+      bestScore = score;
+      best = spot;
+    }
+  }
+  return best;
+}
+
+function trySpawn() {
+  const spot = pickVisibleSpot();
+  if (!spot) {
+    figure.cooldown = 1.2;
     return;
   }
-  placeFigure(best, 1.8 + Math.random() * 2.6);
+  placeFigure(spot, 2.4 + Math.random() * 2.2);
 }
 
 function updateFigure(dt) {
@@ -737,7 +819,18 @@ function updateFigure(dt) {
   if (figure.mode === "watch") {
     figure.grace -= dt;
     figure.timer -= dt;
-    if (figure.grace <= 0 && looking) startLunge();
+    if (dot < 0.35) figure.unseen = (figure.unseen || 0) + dt;
+    else figure.unseen = 0;
+    if (figure.unseen > 0.35) {
+      const next = pickVisibleSpot();
+      figure.unseen = 0;
+      if (next) placeFigure(next, Math.max(1.6, figure.timer));
+      else {
+        figure.mode = "gone";
+        figure.mesh.visible = false;
+        figure.cooldown = 1.4;
+      }
+    } else if (figure.grace <= 0 && looking) startLunge();
     else if (dist < 2.05) startBolt();
     else if (figure.timer <= 0) {
       const roll = Math.random();
@@ -760,8 +853,8 @@ function updateFigure(dt) {
   figure.mesh.position.set(figure.x, ground ? ground.y : figure.mesh.position.y, figure.z);
   figure.mesh.lookAt(player.x, figure.mesh.position.y, player.z);
   if (figure.head) {
-    figure.head.rotation.z = Math.sin(performance.now() / 280) * 0.08;
-    figure.head.rotation.x = 0.18;
+    figure.head.rotation.z = Math.sin(performance.now() / 280) * 0.06;
+    figure.head.rotation.x = 0;
   }
 }
 
@@ -801,6 +894,16 @@ function interact() {
     item.mesh.visible = false;
     battery = Math.min(100, battery + 42);
     tone(520, 0.08, 0.08, "square");
+  } else if (item.type === "lever") {
+    item.taken = true;
+    item.mesh.visible = false;
+    hasLever = true;
+    hatch.visible = false;
+    tone(140, 0.16, 0.1, "square");
+    hud.note.textContent = "Подвал открылся.";
+    setTimeout(() => {
+      if (hud.note.textContent === "Подвал открылся.") hud.note.textContent = "";
+    }, 2200);
   } else if (item.type === "key") {
     item.taken = true;
     item.mesh.visible = false;
@@ -822,6 +925,8 @@ function resetGame() {
   battery = 100;
   lightOn = true;
   hasKey = false;
+  hasLever = false;
+  hatch.visible = true;
   won = false;
   doorAngle = 0;
   viewY = 0;
@@ -839,7 +944,7 @@ function resetGame() {
     item.mesh.visible = true;
   }
   hud.ending.hidden = true;
-  hud.objective.textContent = "Осмотри дом. Не задерживай взгляд.";
+  hud.objective.textContent = "Рычаг от подвала лежит в кладовой.";
 }
 
 function resize() {
@@ -884,7 +989,10 @@ async function begin() {
   renderer.domElement.requestPointerLock();
 }
 
-hud.menu.addEventListener("click", begin);
+hud.menuPlay.addEventListener("click", (event) => {
+  event.stopPropagation();
+  begin();
+});
 hud.ending.addEventListener("click", begin);
 
 document.addEventListener("pointerlockchange", () => {
@@ -896,7 +1004,15 @@ document.addEventListener("pointerlockchange", () => {
     hud.ending.hidden = true;
   } else if (!won) {
     hud.menu.classList.remove("hidden");
-    hud.menuAction.textContent = started ? "пауза — кликни, чтобы продолжить" : "кликни, чтобы войти";
+    if (started) {
+      hud.menuKicker.textContent = "пауза";
+      hud.menuLead.textContent = "Она всё ещё в доме.";
+      hud.menuPlay.textContent = "Продолжить";
+    } else {
+      hud.menuKicker.textContent = "хоррор от первого лица";
+      hud.menuLead.textContent = "Она выходит только туда, куда ты смотришь. Найди рычаг, потом ключ, и уходи.";
+      hud.menuPlay.textContent = "Играть";
+    }
   }
 });
 
@@ -944,8 +1060,11 @@ function update(dt) {
     }
 
     if (!hallIntro && player.x > 8.45 && player.z > 3 && player.z < 9) {
-      hallIntro = true;
-      if (figure.mode === "gone") placeFigure(spots[3], 2.8);
+      const spot = pickVisibleSpot();
+      if (spot) {
+        hallIntro = true;
+        placeFigure(spot, 3.2);
+      }
     }
     updateFigure(dt);
 
@@ -1045,15 +1164,16 @@ function update(dt) {
   hud.battery.classList.toggle("warn", battery < 25 || !lightOn);
 
   if (hasKey) hud.objective.textContent = "Парадная открыта. Уходи.";
-  else if (roomName === "Подвал" || roomName === "Лестница") hud.objective.textContent = "Ключ на столе. Потом — назад, к парадной.";
-  else hud.objective.textContent = "Осмотри дом. Не задерживай взгляд.";
+  else if (!hasLever) hud.objective.textContent = "Рычаг от подвала лежит в кладовой.";
+  else hud.objective.textContent = "Подвал открыт. Ключ на столе внизу.";
 
   const item = locked && !won ? nearestItem(1.8) : null;
   if (item && item.type === "key") hud.prompt.textContent = "E — взять ключ";
+  else if (item && item.type === "lever") hud.prompt.textContent = "E — взять рычаг";
   else if (item && item.type === "battery") hud.prompt.textContent = "E — батарейка";
   else hud.prompt.textContent = "";
   if (item && item.type === "note") hud.note.textContent = item.text;
-  else if (hud.note.textContent !== "Где-то открылась дверь.") hud.note.textContent = "";
+  else if (hud.note.textContent !== "Где-то открылась дверь." && hud.note.textContent !== "Подвал открылся.") hud.note.textContent = "";
 
   const nearFigure = figure.mode !== "gone" && watchedDist < 7;
   if (nearFigure && Math.random() < dt * 2) noiseHit(0.12, 0.03, 500);

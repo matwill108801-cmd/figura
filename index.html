@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ФИГУРА</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script type="importmap">
   {
     "imports": {
@@ -19,7 +19,7 @@
   <div id="scan"></div>
 
   <div id="hud">
-    <div id="objective">Осмотри дом. Не задерживай взгляд.</div>
+    <div id="objective">Рычаг от подвала лежит в кладовой.</div>
     <div id="location"></div>
     <div id="battery">фонарик</div>
     <div id="note"></div>
@@ -28,19 +28,25 @@
   </div>
 
   <div id="menu">
-    <div class="panel">
-      <p class="kicker">плохая плёнка / первый взгляд</p>
-      <h1>ФИГУРА</h1>
-      <p class="lead">Она стоит в углах. Иногда выходит. И сразу её нет.</p>
-      <ul>
-        <li><b>WASD</b> или <b>ЦФЫВ</b> — идти</li>
-        <li><b>мышь</b> — смотреть</li>
-        <li><b>Shift</b> — бежать</li>
-        <li><b>F</b> — фонарик</li>
-        <li><b>E</b> — взять</li>
-      </ul>
-      <p class="start" id="menu-action">кликни, чтобы войти</p>
-      <p class="boot" id="boot-error"></p>
+    <div class="menu-layout">
+      <div class="menu-copy">
+        <p class="kicker" id="menu-kicker">хоррор от первого лица</p>
+        <h1 id="menu-title">ФИГУРА</h1>
+        <p class="lead" id="menu-lead">Она выходит только туда, куда ты смотришь. Найди рычаг, потом ключ, и уходи.</p>
+        <button id="play" type="button">Играть</button>
+        <p class="boot" id="boot-error"></p>
+      </div>
+      <aside class="menu-card">
+        <p class="kicker">управление</p>
+        <ul>
+          <li><b>WASD</b> или <b>ЦФЫВ</b> — идти</li>
+          <li><b>мышь</b> — смотреть</li>
+          <li><b>Shift</b> — бежать</li>
+          <li><b>F</b> — фонарик</li>
+          <li><b>E</b> — взять</li>
+          <li><b>Esc</b> — пауза</li>
+        </ul>
+      </aside>
     </div>
   </div>
 
@@ -53,6 +59,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js"></script>
+  <script type="module" src="game.js?v=5"></script>
 </body>
 </html>
