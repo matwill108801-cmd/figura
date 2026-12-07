@@ -56,6 +56,7 @@ let flash = 0;
 let stepTimer = 0;
 let heartTimer = 0;
 let doorAngle = 0;
+let viewY = 0;
 let lastRoom = "";
 let locTimer = 0;
 let hallIntro = false;
@@ -271,18 +272,19 @@ function addCeil(x, z, w, d, y, matName) {
 }
 
 function addRoom(r) {
-  const inset = 0.12;
+  const inset = 0;
   const x0 = r.x + inset;
   const x1 = r.x + r.w - inset;
   const z0 = r.z + inset;
   const z1 = r.z + r.d - inset;
   const gaps = (side) => r.gaps.filter((g) => g.side === side);
+  const skip = new Set(r.skip || []);
   const h = r.wallH || WALL_H;
   const tint = r.tint || 0xffffff;
-  for (const [a, b] of cut(x0, x1, gaps("s"))) addWall(a, z0, b, z0, r.y, r.wall, h, tint);
-  for (const [a, b] of cut(x0, x1, gaps("n"))) addWall(a, z1, b, z1, r.y, r.wall, h, tint);
-  for (const [a, b] of cut(z0, z1, gaps("w"))) addWall(x0, a, x0, b, r.y, r.wall, h, tint);
-  for (const [a, b] of cut(z0, z1, gaps("e"))) addWall(x1, a, x1, b, r.y, r.wall, h, tint);
+  if (!skip.has("s")) for (const [a, b] of cut(x0, x1, gaps("s"))) addWall(a, z0, b, z0, r.y, r.wall, h, tint);
+  if (!skip.has("n")) for (const [a, b] of cut(x0, x1, gaps("n"))) addWall(a, z1, b, z1, r.y, r.wall, h, tint);
+  if (!skip.has("w")) for (const [a, b] of cut(z0, z1, gaps("w"))) addWall(x0, a, x0, b, r.y, r.wall, h, tint);
+  if (!skip.has("e")) for (const [a, b] of cut(z0, z1, gaps("e"))) addWall(x1, a, x1, b, r.y, r.wall, h, tint);
   addFloor(r.x, r.z, r.w, r.d, r.y, r.name, r.floor, r.holes);
   if (r.ceil !== false) addCeil(r.x, r.z, r.w, r.d, r.y + (r.ceilH || h), r.wall);
 }
@@ -308,11 +310,11 @@ function addLight(x, y, z, color, intensity, distance) {
   return { light, bulb };
 }
 
-function addNote(x, z, y, text) {
+function addNote(x, z, y, text, rotY) {
   const mat = mapped("paper", 1, 1);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.42), mat);
-  mesh.position.set(x, y + 0.9, z);
-  mesh.rotation.y = Math.random() * Math.PI;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), mat);
+  mesh.position.set(x, y + 1.25, z);
+  mesh.rotation.y = rotY;
   scene.add(mesh);
   items.push({ type: "note", x, z, text, mesh });
 }
@@ -325,20 +327,22 @@ function addBattery(x, z, y) {
 }
 
 const rooms = [
-  { name: "Крыльцо", x: 2, z: -2, w: 4, d: 4, y: 0, floor: "wood", wall: "plaster", ceil: false, gaps: [{ side: "n", from: 3, to: 5 }] },
-  { name: "Прихожая", x: 0, z: 2, w: 8, d: 8, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "s", from: 3, to: 5 }, { side: "e", from: 4, to: 7 }] },
-  { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
-  { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "w", from: 2, to: 4.5 }] },
-  { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
+  { name: "Крыльцо", x: 2, z: -2, w: 4, d: 4, y: 0, floor: "wood", wall: "plaster", ceil: false, skip: ["n"], gaps: [{ side: "n", from: 3, to: 5 }] },
+  { name: "Прихожая", x: 0, z: 2, w: 8, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["e"], gaps: [{ side: "s", from: 3, to: 5 }, { side: "e", from: 4, to: 7 }] },
+  { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", skip: ["n"], gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
+  { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", skip: ["w"], gaps: [{ side: "w", from: 2, to: 4.5 }] },
+  { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", skip: ["w"], gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
   { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.2, z: 21, w: 2.75, d: 5.2 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
-  { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
-  { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, gaps: [{ side: "s", from: 11, to: 14 }] },
+  { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, skip: ["s"], gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
+  { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, skip: ["s"], gaps: [{ side: "s", from: 11, to: 14 }] },
 ];
 
 for (const room of rooms) addRoom(room);
 
-addWall(4.15, 21, 4.15, 26.05, -3, "concrete", 5.9, 0x887878);
+addWall(4.15, 21, 4.15, 26.05, -3, "concrete", 3.05, 0x887878);
 addWall(6.95, 21, 6.95, 26.05, -3, "concrete", 5.9, 0x887878);
+addWall(-8, 26.02, 4.15, 26.02, -3, "concrete", 2.5, 0x887878);
+addWall(16, 26, 34, 26, 0, "thicket", 4.4, 0x3a3428);
 
 const STAIR = { x0: 4.35, x1: 6.75, z0: 21, z1: 26.05, count: 8, drop: 3 };
 const stepDepth = (STAIR.z1 - STAIR.z0) / STAIR.count;
@@ -370,32 +374,32 @@ solidBox(0.7, 0.55, 0.7, -6.2, -3, 31, darkMat);
 solidBox(0.6, 0.4, 0.6, 5.4, -3, 39, darkMat);
 
 // Closet: open toward the bedroom, figure can stand inside.
-solidBox(0.12, 2.1, 1.3, 18.55, 0, 1.15, darkMat, false);
-solidBox(0.12, 2.1, 1.3, 20.15, 0, 1.15, darkMat, false);
-solidBox(1.7, 2.1, 0.12, 19.35, 0, 0.52, darkMat, false);
+solidBox(0.12, 2.1, 1.3, 18.55, 0, 1.15, darkMat);
+solidBox(0.12, 2.1, 1.3, 20.15, 0, 1.15, darkMat);
+solidBox(1.7, 2.1, 0.12, 19.35, 0, 0.52, darkMat);
 solidBox(1.7, 0.1, 1.3, 19.35, 2.05, 1.15, darkMat, false);
 
 const tv = new THREE.Mesh(
   new THREE.PlaneGeometry(0.55, 0.4),
   new THREE.MeshBasicMaterial({ color: 0x031208 })
 );
-tv.position.set(13.4, 1.15, 0.2);
-tv.rotation.y = Math.PI;
+tv.position.set(14.6, 1.2, 0.18);
+tv.rotation.y = 0;
 scene.add(tv);
 
 const mirror = new THREE.Mesh(
   new THREE.PlaneGeometry(0.8, 1.1),
   new THREE.MeshBasicMaterial({ color: 0x0c1412 })
 );
-mirror.position.set(17.75, 1.4, 11.4);
+mirror.position.set(17.78, 1.45, 12.2);
 mirror.rotation.y = -Math.PI / 2;
 scene.add(mirror);
 
-addNote(1.3, 3.4, 0, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.");
-addNote(17.4, 6.6, 0, "В шкафу темно. Так и должно быть.");
-addNote(14.2, 12.4, 0, "Она любит, когда гаснет свет.");
-addNote(-4.5, 33.5, -3, "Ключ на столе. Парадная откроется сама. Не оставайся.");
-addNote(22, 46, 0, "За этой стеной нет дороги. Только дом.");
+addNote(0.16, 4.4, 0, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.", Math.PI / 2);
+addNote(16.4, 7.82, 0, "В шкафу темно. Так и должно быть.", Math.PI);
+addNote(14.4, 14.82, 0, "Она любит, когда гаснет свет.", Math.PI);
+addNote(-7.82, 34, -3, "Ключ на столе. Парадная откроется сама. Не оставайся.", Math.PI / 2);
+addNote(22, 49.75, 0, "За этой стеной нет дороги. Только дом.", Math.PI);
 
 addBattery(16.5, 9.6, 0.02);
 addBattery(6.2, 17.6, 0.02);
@@ -403,11 +407,11 @@ addBattery(3.2, 38.2, -2.98);
 
 const keyMat = new THREE.MeshLambertMaterial({ color: 0xb5924a, emissive: 0x4a3814, emissiveIntensity: 0.6 });
 ps1(keyMat);
-const keyMesh = solidBox(0.28, 0.06, 0.08, -1.4, -2.28, 36, keyMat, false);
-items.push({ type: "key", x: -1.4, z: 36, mesh: keyMesh, taken: false });
+const keyMesh = solidBox(0.28, 0.06, 0.08, -1.4, -2.26, 35.62, keyMat, false);
+items.push({ type: "key", x: -1.4, z: 35.62, mesh: keyMesh, taken: false });
 
 const doorPivot = new THREE.Group();
-doorPivot.position.set(3.02, 0, 2.12);
+doorPivot.position.set(3.02, 0, 2);
 const doorMat = mapped("wood", 1, 2, 0x6a5040);
 const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.35, 0.1), doorMat);
 door.position.set(0.95, 1.18, 0);
@@ -520,7 +524,7 @@ const spots = [
   { x: 8.95, z: 12.2, tx: 11.05, tz: 4.2 },
   { x: 19.35, z: 1.2, tx: 13.8, tz: 3.3 },
   { x: 13.4, z: 6.5, tx: 18.6, tz: 2.2 },
-  { x: 16.5, z: 13.55, tx: 13.3, tz: 10.4 },
+  { x: 17.15, z: 14.15, tx: 13.4, tz: 10.2 },
   { x: 13.55, z: 13.6, tx: 16.2, tz: 10.2 },
   { x: 5.35, z: 17.55, tx: 13.4, tz: 22.2 },
   { x: 14.55, z: 23.7, tx: 7.2, tz: 18.4 },
@@ -559,7 +563,7 @@ function distToSeg(px, pz, x1, z1, x2, z2) {
 
 function doorBlocks(x, z) {
   if (hasKey) return false;
-  return distToSeg(x, z, 3.05, 2.12, 4.95, 2.12) < RADIUS;
+  return distToSeg(x, z, 3.05, 2, 4.95, 2) < RADIUS;
 }
 
 function canWalk(x, z) {
@@ -820,6 +824,7 @@ function resetGame() {
   hasKey = false;
   won = false;
   doorAngle = 0;
+  viewY = 0;
   doorPivot.rotation.y = 0;
   hallIntro = false;
   lastRoom = "";
@@ -956,12 +961,13 @@ function update(dt) {
   }
 
   const ground = floorInfo(player.x, player.z);
-  const py = ground ? ground.y : 0;
+  const py = ground ? ground.y : viewY;
+  viewY += (py - viewY) * Math.min(1, dt * 10);
   const bobY = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD ? Math.sin(bob) * 0.045 : 0;
   shake = Math.max(0, shake - dt * 1.8);
   const sx = (Math.random() - 0.5) * shake * 0.12;
   const sy = (Math.random() - 0.5) * shake * 0.08;
-  camera.position.set(player.x + sx, py + EYE + bobY + sy, player.z);
+  camera.position.set(player.x + sx, viewY + EYE + bobY + sy, player.z);
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 
