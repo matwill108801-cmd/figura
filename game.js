@@ -59,8 +59,6 @@ let doorAngle = 0;
 let lastRoom = "";
 let locTimer = 0;
 let hallIntro = false;
-let closetIntro = false;
-let basementIntro = false;
 
 const keys = {};
 const colliders = [];
@@ -230,12 +228,39 @@ function addWall(x1, z1, x2, z2, y, matName, h = WALL_H, tint = 0xffffff) {
   scene.add(mesh);
 }
 
-function addFloor(x, z, w, d, y, name, matName) {
-  floors.push({ x, z, x2: x + w, z2: z + d, y, name });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mapped(matName, w / 2, d / 2));
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(x + w / 2, y, z + d / 2);
-  scene.add(mesh);
+function subtractRect(rect, hole) {
+  const x1 = rect.x;
+  const z1 = rect.z;
+  const x2 = rect.x + rect.w;
+  const z2 = rect.z + rect.d;
+  const hx1 = Math.max(x1, hole.x);
+  const hz1 = Math.max(z1, hole.z);
+  const hx2 = Math.min(x2, hole.x + hole.w);
+  const hz2 = Math.min(z2, hole.z + hole.d);
+  if (hx2 - hx1 < 0.02 || hz2 - hz1 < 0.02) return [rect];
+  const pieces = [];
+  if (hz1 - z1 > 0.02) pieces.push({ x: x1, z: z1, w: x2 - x1, d: hz1 - z1 });
+  if (z2 - hz2 > 0.02) pieces.push({ x: x1, z: hz2, w: x2 - x1, d: z2 - hz2 });
+  if (hx1 - x1 > 0.02) pieces.push({ x: x1, z: hz1, w: hx1 - x1, d: hz2 - hz1 });
+  if (x2 - hx2 > 0.02) pieces.push({ x: hx2, z: hz1, w: x2 - hx2, d: hz2 - hz1 });
+  return pieces;
+}
+
+function addFloor(x, z, w, d, y, name, matName, holes) {
+  let pieces = [{ x, z, w, d }];
+  for (const hole of holes || []) {
+    const next = [];
+    for (const piece of pieces) next.push(...subtractRect(piece, hole));
+    pieces = next;
+  }
+  for (const piece of pieces) {
+    if (piece.w < 0.05 || piece.d < 0.05) continue;
+    floors.push({ x: piece.x, z: piece.z, x2: piece.x + piece.w, z2: piece.z + piece.d, y, name });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(piece.w, piece.d), mapped(matName, piece.w / 2, piece.d / 2));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(piece.x + piece.w / 2, y, piece.z + piece.d / 2);
+    scene.add(mesh);
+  }
 }
 
 function addCeil(x, z, w, d, y, matName) {
@@ -258,7 +283,7 @@ function addRoom(r) {
   for (const [a, b] of cut(x0, x1, gaps("n"))) addWall(a, z1, b, z1, r.y, r.wall, h, tint);
   for (const [a, b] of cut(z0, z1, gaps("w"))) addWall(x0, a, x0, b, r.y, r.wall, h, tint);
   for (const [a, b] of cut(z0, z1, gaps("e"))) addWall(x1, a, x1, b, r.y, r.wall, h, tint);
-  addFloor(r.x, r.z, r.w, r.d, r.y, r.name, r.floor);
+  addFloor(r.x, r.z, r.w, r.d, r.y, r.name, r.floor, r.holes);
   if (r.ceil !== false) addCeil(r.x, r.z, r.w, r.d, r.y + (r.ceilH || h), r.wall);
 }
 
@@ -305,7 +330,7 @@ const rooms = [
   { name: "Коридор", x: 8, z: 0, w: 4, d: 16, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "w", from: 4, to: 7 }, { side: "e", from: 2, to: 4.5 }, { side: "e", from: 9.2, to: 11.6 }, { side: "n", from: 8.7, to: 11.3 }] },
   { name: "Спальня", x: 12, z: 0, w: 9, d: 8, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "w", from: 2, to: 4.5 }] },
   { name: "Ванная", x: 12, z: 8, w: 6, d: 7, y: 0, floor: "tile", wall: "tile", gaps: [{ side: "w", from: 9.2, to: 11.6 }] },
-  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
+  { name: "Кухня", x: 4, z: 16, w: 12, d: 10, y: 0, floor: "wood", wall: "plaster", holes: [{ x: 4.2, z: 21, w: 2.75, d: 5.2 }], gaps: [{ side: "s", from: 8.7, to: 11.3 }, { side: "n", from: 4.25, to: 6.85 }, { side: "n", from: 11, to: 14 }] },
   { name: "Подвал", x: -8, z: 26.02, w: 16, d: 16, y: -3, floor: "concrete", wall: "concrete", wallH: 2.5, ceilH: 2.45, tint: 0x887878, gaps: [{ side: "s", from: 4.25, to: 6.85 }] },
   { name: "Чаща", x: 10, z: 25.98, w: 24, d: 24, y: 0, floor: "dirt", wall: "thicket", wallH: 4.4, ceil: false, tint: 0x3a3428, gaps: [{ side: "s", from: 11, to: 14 }] },
 ];
@@ -315,11 +340,19 @@ for (const room of rooms) addRoom(room);
 addWall(4.15, 21, 4.15, 26.05, -3, "concrete", 5.9, 0x887878);
 addWall(6.95, 21, 6.95, 26.05, -3, "concrete", 5.9, 0x887878);
 
-const stairLen = Math.hypot(5.4, 3);
-const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.12, stairLen), mapped("concrete", 2, 4, 0x887878));
-ramp.position.set(5.55, -1.5, 23.55);
-ramp.rotation.x = -Math.atan2(3, 5.4);
-scene.add(ramp);
+const STAIR = { x0: 4.35, x1: 6.75, z0: 21, z1: 26.05, count: 8, drop: 3 };
+const stepDepth = (STAIR.z1 - STAIR.z0) / STAIR.count;
+const stepWidth = STAIR.x1 - STAIR.x0;
+for (let i = 0; i < STAIR.count; i++) {
+  const yTop = -STAIR.drop * ((i + 1) / STAIR.count);
+  const height = yTop + 3.08;
+  const step = new THREE.Mesh(
+    new THREE.BoxGeometry(stepWidth, height, stepDepth * 0.98),
+    mapped("concrete", 1.2, 1, 0x9a8a80)
+  );
+  step.position.set((STAIR.x0 + STAIR.x1) / 2, -3.08 + height / 2, STAIR.z0 + (i + 0.5) * stepDepth);
+  scene.add(step);
+}
 
 const woodMat = mapped("wood", 1, 1, 0x8a7060);
 const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a1412 });
@@ -386,6 +419,7 @@ const hallLight = addLight(10, 2.5, 8, 0xffd8ae, 8, 14);
 const bedLight = addLight(16.2, 2.35, 4.2, 0xffaa88, 3.2, 9);
 addLight(15.2, 2.35, 12, 0x8aaa88, 4.5, 9);
 const kitchenLight = addLight(10, 2.4, 20.5, 0xffddaa, 7, 12);
+addLight(5.55, 1.35, 23.4, 0xffc9a2, 6, 9);
 const basementLight = addLight(0.2, -0.9, 34, 0xaa2222, 6, 14);
 addLight(20, 6.5, 40, 0x8a9070, 14, 22);
 
@@ -436,7 +470,7 @@ const figure = {
   mode: "gone",
   timer: 0,
   grace: 0,
-  cooldown: 8,
+  cooldown: 26,
   x: 0,
   z: 0,
   tx: 0,
@@ -446,26 +480,31 @@ const figure = {
 };
 
 function buildFigure() {
-  const mat = new THREE.MeshBasicMaterial({ color: 0x101010 });
+  const mat = new THREE.MeshLambertMaterial({ color: 0x121212 });
+  ps1(mat);
   const g = figure.mesh;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.92, 0.22), mat);
-  body.position.y = 1.22;
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.3), mat);
-  head.position.y = 2.05;
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.1), mat);
-  armL.position.set(-0.32, 1.12, 0);
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.28, 0.26), mat);
+  pelvis.position.set(0, 0.84, 0);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.34), mat);
+  torso.position.set(0, 1.32, 0);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), mat);
+  neck.position.set(0, 1.72, 0);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.32), mat);
+  head.position.set(0, 1.98, 0.02);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.14), mat);
+  armL.position.set(-0.4, 1.24, 0.02);
   const armR = armL.clone();
-  armR.position.x = 0.32;
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.78, 0.12), mat);
-  legL.position.set(-0.12, 0.39, 0);
+  armR.position.x = 0.4;
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), mat);
+  legL.position.set(-0.12, 0.36, 0);
   const legR = legL.clone();
   legR.position.x = 0.12;
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf4f0e6 });
-  const eyeL = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.1), eyeMat);
-  eyeL.position.set(-0.07, 2.08, -0.16);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.05), eyeMat);
+  eyeL.position.set(-0.07, 2.0, -0.15);
   const eyeR = eyeL.clone();
   eyeR.position.x = 0.07;
-  g.add(body, head, armL, armR, legL, legR, eyeL, eyeR);
+  g.add(pelvis, torso, neck, head, armL, armR, legL, legR, eyeL, eyeR);
   g.position.y = -20;
   g.visible = false;
   scene.add(g);
@@ -497,9 +536,10 @@ const spots = [
 ];
 
 function floorInfo(x, z) {
-  if (x >= 4.2 && x <= 6.9 && z >= 20.8 && z <= 26.25) {
-    const t = Math.min(1, Math.max(0, (z - 20.8) / (26.25 - 20.8)));
-    return { y: -3 * t, name: "Лестница" };
+  if (x >= 4.2 && x <= 6.9 && z >= STAIR.z0 && z <= STAIR.z1) {
+    const t = (z - STAIR.z0) / (STAIR.z1 - STAIR.z0);
+    const step = Math.min(STAIR.count - 1, Math.max(0, Math.floor(t * STAIR.count)));
+    return { y: -STAIR.drop * ((step + 1) / STAIR.count), name: "Лестница" };
   }
   for (let i = floors.length - 1; i >= 0; i--) {
     const f = floors[i];
@@ -624,7 +664,7 @@ function vanish(loud) {
   const was = figure.mode !== "gone";
   figure.mode = "gone";
   figure.mesh.visible = false;
-  figure.cooldown = hasKey ? 4 + Math.random() * 4 : 7 + Math.random() * 7;
+  figure.cooldown = hasKey ? 20 + Math.random() * 12 : 28 + Math.random() * 18;
   if (was && loud) sting(1);
 }
 
@@ -782,12 +822,10 @@ function resetGame() {
   doorAngle = 0;
   doorPivot.rotation.y = 0;
   hallIntro = false;
-  closetIntro = false;
-  basementIntro = false;
   lastRoom = "";
   figure.mode = "gone";
   figure.mesh.visible = false;
-  figure.cooldown = 8;
+  figure.cooldown = 26;
   shake = 0;
   flash = 0;
   for (const item of items) {
@@ -904,15 +942,6 @@ function update(dt) {
       hallIntro = true;
       if (figure.mode === "gone") placeFigure(spots[3], 2.8);
     }
-    if (!closetIntro && player.x > 13 && player.z < 6.8 && player.z > 0.4) {
-      closetIntro = true;
-      if (figure.mode === "gone") placeFigure(spots[5], 2.4);
-    }
-    if (!basementIntro && player.z > 28 && floorInfo(player.x, player.z)?.name === "Подвал") {
-      basementIntro = true;
-      if (figure.mode === "gone") placeFigure(spots[12], 2.6);
-    }
-
     updateFigure(dt);
 
     if (hasKey) doorAngle = Math.min(1.35, doorAngle + dt * 1.4);
