@@ -1,0 +1,478 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace Figura
+{
+    public class GameDirector : MonoBehaviour
+    {
+        HouseRefs house;
+        PlayerMotor player;
+        FigureStalker figure;
+        AudioSource drone;
+        AudioSource stings;
+        AudioClip blip;
+
+        bool hasKey;
+        bool hasLever;
+        bool hasChain;
+        bool hasShard;
+        bool won;
+        bool playing;
+        bool started;
+        float doorAngle;
+        int prologue;
+
+        Font font;
+        GameObject menu;
+        GameObject prologuePanel;
+        GameObject ending;
+        GameObject hud;
+        Text menuKicker;
+        Text menuLead;
+        Text playLabel;
+        Text prologueText;
+        Text prologueNext;
+        Text endingKicker;
+        Text endingTitle;
+        Text endingLead;
+        Text objective;
+        Text prompt;
+        Text note;
+        Text battery;
+        Text location;
+
+        static readonly string[] prologueLines =
+        {
+            "Дождь закрыл фары, и я свернул к единственному свету на дороге.",
+            "Дверь этого дома была приоткрыта. Я хотел только спросить, как выехать обратно.",
+            "На пороге свет погас. Где-то внутри скрипнула половица."
+        };
+
+        void Awake()
+        {
+            HorrorLook.Init();
+            house = HouseBuilder.Build();
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            var body = new GameObject("Player");
+            player = body.AddComponent<PlayerMotor>();
+            player.Boot();
+            player.Warp(new Vector3(4f, 0.08f, 6f), 90f);
+
+            var stalker = new GameObject("Figure");
+            figure = stalker.AddComponent<FigureStalker>();
+            figure.Build();
+
+            BuildAudio();
+            BuildVolume();
+            BuildUi();
+            ShowMenu(false);
+        }
+
+        void Update()
+        {
+            var keys = Keyboard.current;
+            var mouse = Mouse.current;
+            if (playing && !won && keys != null && keys.escapeKey.wasPressedThisFrame)
+            {
+                playing = false;
+                player.Control = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                ShowMenu(true);
+            }
+
+            if (playing && !won && mouse != null && mouse.leftButton.wasPressedThisFrame && hasShard && figure.TryBanish(player.Eyes))
+            {
+                ShowEnding(true);
+            }
+
+            if (playing && !won)
+            {
+                figure.Tick(player.Eyes, player.transform.position, hasShard, true);
+                InteractLook();
+                if (hasKey)
+                {
+                    doorAngle = Mathf.MoveTowards(doorAngle, 78f, Time.deltaTime * 80f);
+                    house.Door.localRotation = Quaternion.Euler(0f, -doorAngle, 0f);
+                }
+                var p = player.transform.position;
+                if (hasKey && p.z < -1.15f && p.x > 2.2f && p.x < 5.8f) ShowEnding(false);
+                UpdateHud();
+                UpdateFog();
+                if (house.Hall != null) house.Hall.intensity = 500f + Mathf.PerlinNoise(Time.time * 6f, 2f) * 500f;
+            }
+
+#if UNITY_EDITOR
+            if (Application.isBatchMode && Time.realtimeSinceStartup > 2.5f)
+            {
+                Debug.Log("FIGURA_PLAY_OK");
+                UnityEditor.EditorApplication.Exit(0);
+            }
+#endif
+        }
+
+        void InteractLook()
+        {
+            prompt.text = "";
+            var item = LookPickup();
+            if (item != null)
+            {
+                if (item.kind == "note") note.text = item.text;
+                else if (item.kind == "key") prompt.text = "E — взять ключ";
+                else if (item.kind == "lever") prompt.text = "E — взять рычаг";
+                else if (item.kind == "chain") prompt.text = "E — взять ключ от цепи";
+                else if (item.kind == "shard") prompt.text = "E — взять осколок";
+                else if (item.kind == "battery") prompt.text = "E — батарейка";
+            }
+            else if (note.text != "Подвал открылся." && note.text != "Цепь снята." && note.text != "Где-то открылась дверь." && note.text != "Холодное стекло. Смотри на неё и ударь.")
+            {
+                note.text = "";
+            }
+
+            if (prompt.text == "" && hasShard && figure.Visible && player.Eyes != null)
+            {
+                var to = figure.transform.position + Vector3.up * 1.5f - player.Eyes.position;
+                if (to.magnitude < 12f && Vector3.Dot(player.Eyes.forward, to.normalized) > 0.7f)
+                    prompt.text = "ЛКМ — ударить осколком";
+            }
+
+            var keys = Keyboard.current;
+            if (keys != null && keys.eKey.wasPressedThisFrame && item != null && item.kind != "note") Take(item);
+        }
+
+        Pickup LookPickup()
+        {
+            if (player.Eyes == null) return null;
+            if (!Physics.Raycast(player.Eyes.position, player.Eyes.forward, out var hit, 1.8f)) return null;
+            return hit.collider.GetComponentInParent<Pickup>();
+        }
+
+        void Take(Pickup item)
+        {
+            if (item.kind == "battery")
+            {
+                player.Battery = Mathf.Min(100f, player.Battery + 42f);
+            }
+            else if (item.kind == "lever")
+            {
+                hasLever = true;
+                house.Hatch.SetActive(false);
+                note.text = "Подвал открылся.";
+            }
+            else if (item.kind == "chain")
+            {
+                hasChain = true;
+                house.WoodsGate.SetActive(false);
+                note.text = "Цепь снята.";
+            }
+            else if (item.kind == "shard")
+            {
+                hasShard = true;
+                note.text = "Холодное стекло. Смотри на неё и ударь.";
+            }
+            else if (item.kind == "key")
+            {
+                hasKey = true;
+                note.text = "Где-то открылась дверь.";
+            }
+            item.gameObject.SetActive(false);
+        }
+
+        void UpdateHud()
+        {
+            if (hasKey) objective.text = "Парадная открыта. Уходи.";
+            else if (!hasLever) objective.text = "Рычаг от подвала лежит в кладовой.";
+            else if (!hasChain) objective.text = "В подвале ключ от цепи. Чаща за кухней.";
+            else objective.text = "Цепь снята. Ключ от двери лежит в чаще.";
+            if (hasShard && !hasKey) objective.text += " Осколок при тебе: смотри и бей.";
+
+            int bars = Mathf.RoundToInt(player.Battery / 100f * 8f);
+            battery.text = "фонарик " + new string('█', bars) + new string('░', 8 - bars);
+            var room = RoomName(player.transform.position);
+            if (!string.IsNullOrEmpty(room)) location.text = room;
+        }
+
+        void UpdateFog()
+        {
+            var p = player.transform.position;
+            float density = 0.016f;
+            var color = new Color(0.02f, 0.014f, 0.012f);
+            if (p.y < -1.2f)
+            {
+                density = 0.045f;
+                color = new Color(0.06f, 0.012f, 0.01f);
+            }
+            else if (p.z > 26.2f && p.x > 10f)
+            {
+                density = 0.028f;
+                color = new Color(0.012f, 0.016f, 0.012f);
+            }
+            RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, density, Time.deltaTime);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, color, Time.deltaTime);
+            if (player.Eyes != null) player.Eyes.GetComponent<Camera>().backgroundColor = RenderSettings.fogColor;
+        }
+
+        static string RoomName(Vector3 p)
+        {
+            if (p.y < -1.2f) return "Подвал";
+            if (p.z > 26.05f && p.x > 10f && p.x < 34f) return "Чаща";
+            if (p.x > 16f && p.z > 17.4f && p.z < 22.8f) return "Кладовая";
+            if (p.x > 12f && p.z > 8f && p.z < 15f && p.x < 18f) return "Ванная";
+            if (p.x > 12f && p.z < 8f && p.z > 0f) return "Спальня";
+            if (p.z > 16f && p.x > 4f && p.x < 16f) return "Кухня";
+            if (p.x > 8f && p.x < 12f && p.z > 0f && p.z < 16f) return "Коридор";
+            if (p.z < 2f && p.z > -2f) return "Крыльцо";
+            if (p.z > 2f && p.x < 8f) return "Прихожая";
+            return "";
+        }
+
+        void ShowMenu(bool paused)
+        {
+            menu.SetActive(true);
+            hud.SetActive(false);
+            ending.SetActive(false);
+            prologuePanel.SetActive(false);
+            menuKicker.text = paused ? "пауза" : "хоррор от первого лица";
+            menuLead.text = paused ? "Она всё ещё в доме." : "Дождь загнал тебя в дом. Можно уйти с ключом. Можно разбить её осколком.";
+            playLabel.text = paused ? "Продолжить" : "Играть";
+        }
+
+        void OnPlay()
+        {
+            if (!started && !won)
+            {
+                prologue = 0;
+                menu.SetActive(false);
+                prologuePanel.SetActive(true);
+                prologueText.text = prologueLines[0];
+                prologueNext.text = "Дальше";
+                return;
+            }
+            Begin();
+        }
+
+        void OnPrologue()
+        {
+            prologue++;
+            if (prologue >= prologueLines.Length)
+            {
+                prologuePanel.SetActive(false);
+                Begin();
+                return;
+            }
+            prologueText.text = prologueLines[prologue];
+            prologueNext.text = prologue == prologueLines.Length - 1 ? "Войти" : "Дальше";
+        }
+
+        void Begin()
+        {
+            if (won) ResetGame();
+            started = true;
+            playing = true;
+            won = false;
+            player.Control = true;
+            menu.SetActive(false);
+            prologuePanel.SetActive(false);
+            ending.SetActive(false);
+            hud.SetActive(true);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            if (drone != null && !drone.isPlaying) drone.Play();
+        }
+
+        void ShowEnding(bool broke)
+        {
+            won = true;
+            playing = false;
+            player.Control = false;
+            player.Flash.intensity = 0f;
+            hud.SetActive(false);
+            menu.SetActive(false);
+            ending.SetActive(true);
+            endingKicker.text = broke ? "она сломалась" : "конец плёнки";
+            endingTitle.text = broke ? "Её больше нет" : "Ты вышел";
+            endingLead.text = broke
+                ? "Ты не отвёл глаз. Осколок стал тёплым, и фигура рассыпалась. В доме тихо."
+                : "Дверь за спиной закрылась. В углах крыльца никого нет. Пока.";
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        void ResetGame()
+        {
+            hasKey = hasLever = hasChain = hasShard = false;
+            won = false;
+            doorAngle = 0f;
+            house.Door.localRotation = Quaternion.identity;
+            house.Hatch.SetActive(true);
+            house.WoodsGate.SetActive(true);
+            player.Battery = 100f;
+            player.LightOn = true;
+            player.Warp(new Vector3(4f, 0.08f, 6f), 90f);
+            figure.ResetStalker();
+            foreach (var pickup in Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None))
+                pickup.gameObject.SetActive(true);
+            note.text = "";
+        }
+
+        void BuildVolume()
+        {
+            var go = new GameObject("Grade");
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var vignette = volume.profile.Add<Vignette>();
+            vignette.intensity.Override(0.42f);
+            vignette.smoothness.Override(0.4f);
+            var grain = volume.profile.Add<FilmGrain>();
+            grain.intensity.Override(0.28f);
+            grain.type.Override(FilmGrainLookup.Medium1);
+            var color = volume.profile.Add<ColorAdjustments>();
+            color.postExposure.Override(-0.25f);
+            color.contrast.Override(18f);
+            color.saturation.Override(-22f);
+            color.colorFilter.Override(new Color(1f, 0.9f, 0.82f));
+        }
+
+        void BuildAudio()
+        {
+            const int rate = 22050;
+            var clip = AudioClip.Create("drone", rate * 2, 1, rate, false);
+            var data = new float[rate * 2];
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)rate;
+                data[i] = Mathf.Sin(t * 42f * Mathf.PI * 2f) * 0.25f + Mathf.Sin(t * 45f * Mathf.PI * 2f) * 0.15f;
+            }
+            clip.SetData(data, 0);
+            drone = gameObject.AddComponent<AudioSource>();
+            drone.clip = clip;
+            drone.loop = true;
+            drone.volume = 0.12f;
+            drone.spatialBlend = 0f;
+
+            blip = AudioClip.Create("blip", 4000, 1, rate, false);
+            var ping = new float[4000];
+            for (int i = 0; i < ping.Length; i++)
+            {
+                float env = 1f - i / (float)ping.Length;
+                ping[i] = Mathf.Sin(i / (float)rate * 70f * Mathf.PI * 2f) * env * 0.4f;
+            }
+            blip.SetData(ping, 0);
+            stings = gameObject.AddComponent<AudioSource>();
+            stings.playOnAwake = false;
+            stings.spatialBlend = 0f;
+        }
+
+        void BuildUi()
+        {
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+
+            var canvasGo = new GameObject("Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvasGo.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            canvasGo.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1600, 900);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            menu = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
+            menuKicker = Label(menu.transform, "хоррор от первого лица", 18, new Vector2(0f, 180f), new Color(0.55f, 0.45f, 0.4f));
+            Label(menu.transform, "ФИГУРА", 72, new Vector2(0f, 100f), new Color(0.9f, 0.84f, 0.74f));
+            menuLead = Label(menu.transform, "", 22, new Vector2(0f, 20f), new Color(0.8f, 0.72f, 0.64f));
+            menuLead.rectTransform.sizeDelta = new Vector2(760f, 80f);
+            var play = Button(menu.transform, "Играть", new Vector2(0f, -80f), OnPlay);
+            playLabel = play.GetComponentInChildren<Text>();
+
+            prologuePanel = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.55f));
+            Label(prologuePanel.transform, "пролог", 18, new Vector2(0f, 80f), new Color(0.55f, 0.45f, 0.4f));
+            prologueText = Label(prologuePanel.transform, "", 26, new Vector2(0f, 10f), new Color(0.9f, 0.84f, 0.74f));
+            prologueText.rectTransform.sizeDelta = new Vector2(820f, 120f);
+            var next = Button(prologuePanel.transform, "Дальше", new Vector2(0f, -90f), OnPrologue);
+            prologueNext = next.GetComponentInChildren<Text>();
+            prologuePanel.SetActive(false);
+
+            ending = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.78f));
+            endingKicker = Label(ending.transform, "конец плёнки", 18, new Vector2(0f, 140f), new Color(0.55f, 0.45f, 0.4f));
+            endingTitle = Label(ending.transform, "Ты вышел", 64, new Vector2(0f, 60f), new Color(0.9f, 0.84f, 0.74f));
+            endingLead = Label(ending.transform, "", 24, new Vector2(0f, -20f), new Color(0.8f, 0.72f, 0.64f));
+            endingLead.rectTransform.sizeDelta = new Vector2(780f, 100f);
+            Button(ending.transform, "Ещё раз", new Vector2(0f, -120f), Begin);
+            ending.SetActive(false);
+
+            hud = new GameObject("HUD");
+            hud.transform.SetParent(canvasGo.transform, false);
+            var hudRect = hud.AddComponent<RectTransform>();
+            hudRect.anchorMin = Vector2.zero;
+            hudRect.anchorMax = Vector2.one;
+            hudRect.offsetMin = Vector2.zero;
+            hudRect.offsetMax = Vector2.zero;
+            objective = Label(hud.transform, "Рычаг от подвала лежит в кладовой.", 22, new Vector2(0f, 390f), new Color(0.86f, 0.8f, 0.7f));
+            location = Label(hud.transform, "", 18, new Vector2(-560f, 390f), new Color(0.6f, 0.5f, 0.45f));
+            battery = Label(hud.transform, "фонарик", 18, new Vector2(560f, 390f), new Color(0.7f, 0.75f, 0.55f));
+            note = Label(hud.transform, "", 22, new Vector2(0f, -300f), new Color(0.9f, 0.86f, 0.75f));
+            note.rectTransform.sizeDelta = new Vector2(900f, 80f);
+            prompt = Label(hud.transform, "", 22, new Vector2(0f, -360f), new Color(0.95f, 0.9f, 0.8f));
+            var cross = Label(hud.transform, "+", 28, Vector2.zero, new Color(1f, 1f, 1f, 0.8f));
+            cross.alignment = TextAnchor.MiddleCenter;
+            hud.SetActive(false);
+        }
+
+        GameObject Panel(Transform parent, Color color)
+        {
+            var go = new GameObject("panel");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var image = go.AddComponent<Image>();
+            image.color = color;
+            return go;
+        }
+
+        Text Label(Transform parent, string value, int size, Vector2 pos, Color color)
+        {
+            var go = new GameObject("text");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(900f, 60f);
+            rect.anchoredPosition = pos;
+            var text = go.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = color;
+            text.text = value;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        GameObject Button(Transform parent, string value, Vector2 pos, UnityEngine.Events.UnityAction action)
+        {
+            var go = new GameObject(value);
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(280f, 56f);
+            rect.anchoredPosition = pos;
+            var image = go.AddComponent<Image>();
+            image.color = new Color(0.12f, 0.07f, 0.06f, 0.95f);
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(action);
+            var text = Label(go.transform, value, 22, Vector2.zero, new Color(0.93f, 0.86f, 0.75f));
+            text.rectTransform.sizeDelta = rect.sizeDelta;
+            return go;
+        }
+    }
+}

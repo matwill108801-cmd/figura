@@ -1,0 +1,122 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+
+namespace Figura
+{
+    public class PlayerMotor : MonoBehaviour
+    {
+        public bool Control = false;
+        public Transform Eyes;
+        public Light Flash;
+        public bool LightOn = true;
+        public float Battery = 100f;
+
+        CharacterController body;
+        float pitch;
+        float bob;
+        float vertical;
+
+        public void Boot()
+        {
+            body = gameObject.AddComponent<CharacterController>();
+            body.height = 1.75f;
+            body.radius = 0.34f;
+            body.center = new Vector3(0f, 0.88f, 0f);
+            body.stepOffset = 0.4f;
+            body.slopeLimit = 52f;
+            body.skinWidth = 0.05f;
+
+            var eyes = new GameObject("Eyes");
+            eyes.transform.SetParent(transform, false);
+            eyes.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+            Eyes = eyes.transform;
+            var cam = eyes.AddComponent<Camera>();
+            cam.fieldOfView = 68f;
+            cam.nearClipPlane = 0.06f;
+            cam.farClipPlane = 48f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.015f, 0.012f, 0.01f);
+            var extra = eyes.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            extra.renderPostProcessing = true;
+            eyes.AddComponent<AudioListener>();
+
+            var lamp = new GameObject("Flashlight");
+            lamp.transform.SetParent(eyes.transform, false);
+            lamp.transform.localPosition = new Vector3(0.18f, -0.12f, 0.2f);
+            lamp.transform.localRotation = Quaternion.identity;
+            Flash = lamp.AddComponent<Light>();
+            Flash.type = LightType.Spot;
+            Flash.lightUnit = LightUnit.Lumen;
+            Flash.color = new Color(1f, 0.9f, 0.75f);
+            Flash.intensity = 1400f;
+            Flash.range = 18f;
+            Flash.spotAngle = 42f;
+            Flash.innerSpotAngle = 18f;
+            Flash.shadows = LightShadows.Soft;
+            Flash.shadowStrength = 0.85f;
+        }
+
+        public void Warp(Vector3 pos, float yawDegrees)
+        {
+            if (body != null) body.enabled = false;
+            transform.position = pos;
+            transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            pitch = 0f;
+            if (Eyes != null) Eyes.localRotation = Quaternion.identity;
+            vertical = 0f;
+            if (body != null) body.enabled = true;
+        }
+
+        void Update()
+        {
+            if (!Control || Eyes == null) return;
+            var mouse = Mouse.current;
+            var keys = Keyboard.current;
+            if (mouse == null || keys == null) return;
+
+            var look = mouse.delta.ReadValue();
+            transform.Rotate(0f, look.x * 0.08f, 0f);
+            pitch = Mathf.Clamp(pitch - look.y * 0.07f, -75f, 75f);
+            Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+            if (keys.fKey.wasPressedThisFrame)
+            {
+                if (!LightOn && Battery <= 0f) return;
+                LightOn = !LightOn;
+            }
+
+            var wish = Vector3.zero;
+            var forward = Eyes.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            var right = Eyes.right;
+            right.y = 0f;
+            right.Normalize();
+            if (keys.wKey.isPressed || keys.upArrowKey.isPressed) wish += forward;
+            if (keys.sKey.isPressed || keys.downArrowKey.isPressed) wish -= forward;
+            if (keys.dKey.isPressed || keys.rightArrowKey.isPressed) wish += right;
+            if (keys.aKey.isPressed || keys.leftArrowKey.isPressed) wish -= right;
+            if (wish.sqrMagnitude > 1f) wish.Normalize();
+
+            var running = keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed;
+            var speed = running ? 3.7f : 2.15f;
+            if (body.isGrounded && vertical < 0f) vertical = -2f;
+            vertical += -20f * Time.deltaTime;
+            body.Move(wish * speed * Time.deltaTime + Vector3.up * vertical * Time.deltaTime);
+
+            var moving = wish.sqrMagnitude > 0.1f && body.isGrounded;
+            bob += Time.deltaTime * (running ? 9f : 6.2f) * (moving ? 1f : 0f);
+            var bobY = moving ? Mathf.Sin(bob) * 0.035f : 0f;
+            Eyes.localPosition = new Vector3(0f, 1.58f + bobY, 0f);
+
+            if (LightOn && Battery > 0f)
+            {
+                Battery = Mathf.Max(0f, Battery - Time.deltaTime * 1.15f);
+                if (Battery <= 0f) LightOn = false;
+            }
+            var dim = Battery < 18f ? 0.45f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 0.55f : 1f;
+            Flash.intensity = LightOn && Battery > 0f ? 1400f * dim : 0f;
+        }
+    }
+}

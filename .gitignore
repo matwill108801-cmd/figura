@@ -1,3 +1,16 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Unity
+FiguraUnity/[Ll]ibrary/
+FiguraUnity/[Tt]emp/
+FiguraUnity/[Oo]bj/
+FiguraUnity/[Bb]uild/
+FiguraUnity/[Bb]uilds/
+FiguraUnity/[Ll]ogs/
+FiguraUnity/[Uu]ser[Ss]ettings/
+FiguraUnity/[Mm]emoryCaptures/
+FiguraUnity/*.csproj
+FiguraUnity/*.sln
+*.log
