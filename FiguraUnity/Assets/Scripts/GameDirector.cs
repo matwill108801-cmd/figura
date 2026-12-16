@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -5,6 +6,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 namespace Figura
 {
@@ -38,6 +40,12 @@ namespace Figura
         Image menuDim;
         GameObject titleScrim;
         Light titleFill;
+        Light titleCast;
+        VideoPlayer cutscene;
+        GameObject skipRoot;
+        Image skipFill;
+        bool inCutscene;
+        float skipHold;
         Text menuKicker;
         Text menuTitle;
         Text menuLead;
@@ -91,10 +99,24 @@ namespace Figura
             titleFill.type = LightType.Point;
             titleFill.lightUnit = LightUnit.Lumen;
             titleFill.color = new Color(1f, 0.74f, 0.52f);
-            titleFill.intensity = 700f;
-            titleFill.range = 8f;
+            titleFill.intensity = 90f;
+            titleFill.range = 5f;
             titleFill.shadows = LightShadows.None;
             titleFill.enabled = false;
+            var cast = new GameObject("TitleCast");
+            cast.transform.position = new Vector3(2.55f, 1.45f, 0.05f);
+            cast.transform.LookAt(new Vector3(4.7f, 0.9f, 3.4f));
+            titleCast = cast.AddComponent<Light>();
+            titleCast.type = LightType.Spot;
+            titleCast.lightUnit = LightUnit.Lumen;
+            titleCast.color = new Color(1f, 0.55f, 0.38f);
+            titleCast.intensity = 1600f;
+            titleCast.range = 11f;
+            titleCast.spotAngle = 48f;
+            titleCast.innerSpotAngle = 16f;
+            titleCast.shadows = LightShadows.Soft;
+            titleCast.shadowStrength = 0.9f;
+            titleCast.enabled = false;
             BuildUi();
             ShowMenu(false);
         }
@@ -103,6 +125,12 @@ namespace Figura
         {
             var keys = Keyboard.current;
             var mouse = Mouse.current;
+            if (inCutscene)
+            {
+                TickCutscene(keys);
+                return;
+            }
+
             if (settings != null && settings.activeSelf && keys != null && keys.escapeKey.wasPressedThisFrame)
             {
                 CloseSettings();
@@ -136,7 +164,7 @@ namespace Figura
                 if (hasKey && p.z < -1.15f && p.x > 2.2f && p.x < 5.8f) ShowEnding(false);
                 UpdateHud();
                 UpdateFog();
-                if (house.Hall != null) house.Hall.intensity = 760f + Mathf.PerlinNoise(Time.time * 0.7f, 2f) * 80f;
+                if (house.Hall != null) house.Hall.intensity = 400f + Mathf.PerlinNoise(Time.time * 0.7f, 2f) * 36f;
             }
 
 #if UNITY_EDITOR
@@ -232,16 +260,16 @@ namespace Figura
         void UpdateFog()
         {
             var p = player.transform.position;
-            float density = 0.016f;
+            float density = 0.024f;
             var color = new Color(0.02f, 0.014f, 0.012f);
             if (p.y < -1.2f)
             {
-                density = 0.045f;
+                density = 0.06f;
                 color = new Color(0.06f, 0.012f, 0.01f);
             }
             else if (p.z > 26.2f && p.x > 10f)
             {
-                density = 0.028f;
+                density = 0.04f;
                 color = new Color(0.012f, 0.016f, 0.012f);
             }
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, density, Time.deltaTime);
@@ -290,27 +318,32 @@ namespace Figura
 
         void LayoutTitle()
         {
-            menuDim.color = new Color(0f, 0f, 0f, 0.12f);
+            menuDim.color = new Color(0f, 0f, 0f, 0f);
             titleScrim.SetActive(true);
+            titleScrim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
             titleFill.enabled = true;
+            titleCast.enabled = true;
             house.Door.localRotation = Quaternion.Euler(0f, -78f, 0f);
             player.LightOn = false;
             player.Flash.intensity = 0f;
             player.Warp(new Vector3(3.55f, 0.08f, -0.85f), 7f);
             player.Eyes.localRotation = Quaternion.Euler(12f, 0f, 0f);
             figure.PoseBack(new Vector3(4.45f, 0f, 2.22f), new Vector3(4.45f, 0f, 8f));
-            PlaceText(menuKicker.rectTransform, new Vector2(72f, 250f), new Vector2(640f, 40f), TextAnchor.MiddleLeft);
-            PlaceText(menuTitle.rectTransform, new Vector2(68f, 168f), new Vector2(700f, 90f), TextAnchor.MiddleLeft);
-            PlaceText(menuLead.rectTransform, new Vector2(72f, 78f), new Vector2(500f, 80f), TextAnchor.MiddleLeft);
-            PlaceButton(playRect, new Vector2(64f, 4f), new Vector2(360f, 72f));
-            PlaceButton(settingsRect, new Vector2(64f, -84f), new Vector2(360f, 72f));
+            menuKicker.gameObject.SetActive(false);
+            menuLead.gameObject.SetActive(false);
+            PlaceText(menuTitle.rectTransform, new Vector2(56f, 150f), new Vector2(420f, 100f), TextAnchor.MiddleLeft);
+            PlaceButton(playRect, new Vector2(56f, 30f), new Vector2(360f, 72f));
+            PlaceButton(settingsRect, new Vector2(56f, -62f), new Vector2(360f, 72f));
         }
 
         void LayoutPause()
         {
-            menuDim.color = new Color(0f, 0f, 0f, 0.72f);
+            menuDim.color = new Color(0f, 0f, 0f, 0.82f);
             titleScrim.SetActive(false);
             if (titleFill != null) titleFill.enabled = false;
+            if (titleCast != null) titleCast.enabled = false;
+            menuKicker.gameObject.SetActive(true);
+            menuLead.gameObject.SetActive(true);
             PlaceText(menuKicker.rectTransform, new Vector2(0f, 180f), new Vector2(900f, 60f), TextAnchor.MiddleCenter);
             PlaceText(menuTitle.rectTransform, new Vector2(0f, 100f), new Vector2(900f, 90f), TextAnchor.MiddleCenter);
             PlaceText(menuLead.rectTransform, new Vector2(0f, 20f), new Vector2(760f, 80f), TextAnchor.MiddleCenter);
@@ -354,13 +387,45 @@ namespace Figura
         {
             if (!started && !won)
             {
-                prologue = 0;
                 menu.SetActive(false);
-                prologuePanel.SetActive(true);
-                prologueText.text = prologueLines[0];
-                prologueNext.text = "Дальше";
+                StartCutscene();
                 return;
             }
+            Begin();
+        }
+
+        void StartCutscene()
+        {
+            var path = Path.Combine(Application.streamingAssetsPath, "prologue.mp4");
+            if (cutscene == null || !File.Exists(path))
+            {
+                Begin();
+                return;
+            }
+            inCutscene = true;
+            skipHold = 0f;
+            skipRoot.SetActive(true);
+            skipFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+            cutscene.url = path;
+            cutscene.Play();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = false;
+        }
+
+        void TickCutscene(Keyboard keys)
+        {
+            if (keys != null && keys.eKey.isPressed) skipHold += Time.deltaTime;
+            else skipHold = Mathf.Max(0f, skipHold - Time.deltaTime * 3f);
+            if (skipFill != null) skipFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(skipHold / 3f), 1f);
+            if (skipHold >= 3f) FinishCutscene();
+        }
+
+        void FinishCutscene()
+        {
+            if (!inCutscene) return;
+            inCutscene = false;
+            if (cutscene != null && cutscene.isPlaying) cutscene.Stop();
+            if (skipRoot != null) skipRoot.SetActive(false);
             Begin();
         }
 
@@ -384,6 +449,7 @@ namespace Figura
             {
                 figure.ClearPose();
                 titleFill.enabled = false;
+                titleCast.enabled = false;
                 house.Door.localRotation = Quaternion.identity;
                 player.LightOn = true;
                 player.Warp(new Vector3(4f, 0.08f, 6f), 90f);
@@ -443,13 +509,13 @@ namespace Figura
             volume.isGlobal = true;
             volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var vignette = volume.profile.Add<Vignette>();
-            vignette.intensity.Override(0.42f);
+            vignette.intensity.Override(0.55f);
             vignette.smoothness.Override(0.4f);
             var grain = volume.profile.Add<FilmGrain>();
             grain.intensity.Override(0.1f);
             grain.type.Override(FilmGrainLookup.Medium1);
             var color = volume.profile.Add<ColorAdjustments>();
-            color.postExposure.Override(-0.25f);
+            color.postExposure.Override(-0.85f);
             color.contrast.Override(18f);
             color.saturation.Override(-22f);
             color.colorFilter.Override(new Color(1f, 0.9f, 0.82f));
@@ -502,12 +568,12 @@ namespace Figura
 
             menu = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.12f));
             menuDim = menu.GetComponent<Image>();
-            titleScrim = Plate(menu.transform, new Vector2(620f, 900f), new Vector2(-490f, 0f), new Color(0.015f, 0.01f, 0.008f, 0.62f));
+            titleScrim = Plate(menu.transform, new Vector2(500f, 900f), Vector2.zero, new Color(0f, 0f, 0f, 0.5f));
             var scrimRect = titleScrim.GetComponent<RectTransform>();
             scrimRect.anchorMin = new Vector2(0f, 0f);
             scrimRect.anchorMax = new Vector2(0f, 1f);
             scrimRect.pivot = new Vector2(0f, 0.5f);
-            scrimRect.sizeDelta = new Vector2(620f, 0f);
+            scrimRect.sizeDelta = new Vector2(500f, 0f);
             scrimRect.anchoredPosition = Vector2.zero;
             menuKicker = Label(menu.transform, "хоррор от первого лица", 18, new Vector2(0f, 180f), new Color(0.55f, 0.45f, 0.4f));
             menuTitle = Label(menu.transform, "ФИГУРА", 72, new Vector2(0f, 100f), new Color(0.9f, 0.84f, 0.74f));
@@ -571,6 +637,42 @@ namespace Figura
             var cross = Label(hud.transform, "+", 28, Vector2.zero, new Color(1f, 1f, 1f, 0.8f));
             cross.alignment = TextAnchor.MiddleCenter;
             hud.SetActive(false);
+
+            cutscene = gameObject.AddComponent<VideoPlayer>();
+            cutscene.playOnAwake = false;
+            cutscene.isLooping = false;
+            cutscene.renderMode = VideoRenderMode.CameraNearPlane;
+            cutscene.targetCamera = player.Eyes.GetComponent<Camera>();
+            cutscene.targetCameraAlpha = 1f;
+            cutscene.aspectRatio = VideoAspectRatio.FitInside;
+            cutscene.audioOutputMode = VideoAudioOutputMode.Direct;
+            cutscene.loopPointReached += _ => FinishCutscene();
+            cutscene.errorReceived += (_, message) =>
+            {
+                Debug.Log("FIGURA cutscene " + message);
+                FinishCutscene();
+            };
+
+            skipRoot = new GameObject("Skip");
+            skipRoot.transform.SetParent(canvasGo.transform, false);
+            var skipRect = skipRoot.AddComponent<RectTransform>();
+            skipRect.anchorMin = new Vector2(0.5f, 0f);
+            skipRect.anchorMax = new Vector2(0.5f, 0f);
+            skipRect.pivot = new Vector2(0.5f, 0f);
+            skipRect.anchoredPosition = new Vector2(0f, 36f);
+            skipRect.sizeDelta = new Vector2(720f, 78f);
+            var hint = Label(skipRoot.transform, "Удерживайте E 3 секунды, чтобы пропустить", 20, new Vector2(0f, 22f), new Color(0.78f, 0.72f, 0.66f));
+            hint.rectTransform.sizeDelta = new Vector2(700f, 36f);
+            var track = Plate(skipRoot.transform, new Vector2(420f, 8f), new Vector2(0f, 4f), new Color(0.12f, 0.08f, 0.07f, 0.95f));
+            var fill = Plate(track.transform, new Vector2(0f, 8f), Vector2.zero, new Color(0.72f, 0.42f, 0.26f, 1f));
+            var fillRect = fill.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = new Vector2(0f, 1f);
+            fillRect.pivot = new Vector2(0f, 0.5f);
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+            skipFill = fill.GetComponent<Image>();
+            skipRoot.SetActive(false);
         }
 
         void OpenSettings()

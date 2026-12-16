@@ -50,7 +50,7 @@ namespace Figura
             Flash.type = LightType.Spot;
             Flash.lightUnit = LightUnit.Lumen;
             Flash.color = new Color(1f, 0.9f, 0.75f);
-            Flash.intensity = 1400f;
+            Flash.intensity = 850f;
             Flash.range = 18f;
             Flash.spotAngle = 42f;
             Flash.innerSpotAngle = 18f;
@@ -133,7 +133,7 @@ namespace Figura
                 if (Battery <= 0f) LightOn = false;
             }
             var dim = Battery < 18f ? 0.55f + Mathf.PerlinNoise(Time.time * 1.5f, 0f) * 0.2f : 1f;
-            Flash.intensity = LightOn && Battery > 0f ? 1400f * dim : 0f;
+            Flash.intensity = LightOn && Battery > 0f ? 850f * dim : 0f;
         }
     }
 }

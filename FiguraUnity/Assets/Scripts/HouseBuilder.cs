@@ -129,16 +129,16 @@ namespace Figura
             door.transform.localPosition = new Vector3(0.95f, 1.18f, 0f);
             refs.Door = doorPivot.transform;
 
-            refs.Foyer = Point(new Vector3(4f, 2.35f, 6f), new Color(1f, 0.78f, 0.58f), 900f, 7f);
-            refs.Hall = Point(new Vector3(10f, 2.4f, 8f), new Color(1f, 0.82f, 0.62f), 700f, 8f);
-            refs.Bed = Point(new Vector3(16.2f, 2.25f, 4.2f), new Color(1f, 0.62f, 0.48f), 420f, 6f);
-            Point(new Vector3(15.2f, 2.25f, 12f), new Color(0.55f, 0.7f, 0.58f), 480f, 6f);
-            refs.Kitchen = Point(new Vector3(10f, 2.3f, 20.5f), new Color(1f, 0.84f, 0.62f), 800f, 8f);
-            Point(new Vector3(5.55f, 1.35f, 23.4f), new Color(1f, 0.75f, 0.55f), 500f, 5.5f);
-            Point(new Vector3(5.55f, -0.4f, 22.6f), new Color(1f, 0.7f, 0.5f), 350f, 4.5f);
-            refs.Basement = Point(new Vector3(0.2f, -1.1f, 34f), new Color(0.7f, 0.12f, 0.1f), 550f, 9f);
-            Point(new Vector3(12.6f, 2.2f, 31f), new Color(0.45f, 0.5f, 0.38f), 280f, 7f);
-            Point(new Vector3(23.2f, 2f, 43.4f), new Color(0.55f, 0.58f, 0.42f), 360f, 6f);
+            refs.Foyer = Point(new Vector3(4f, 2.35f, 6f), new Color(1f, 0.72f, 0.5f), 360f, 4.4f);
+            refs.Hall = Point(new Vector3(10f, 2.4f, 8f), new Color(1f, 0.74f, 0.54f), 380f, 7f);
+            refs.Bed = Point(new Vector3(16.2f, 2.25f, 4.2f), new Color(1f, 0.55f, 0.4f), 220f, 5.2f);
+            Point(new Vector3(15.2f, 2.25f, 12f), new Color(0.45f, 0.58f, 0.48f), 240f, 5.2f);
+            refs.Kitchen = Point(new Vector3(10f, 2.3f, 20.5f), new Color(1f, 0.76f, 0.54f), 420f, 7f);
+            Point(new Vector3(5.55f, 1.35f, 23.4f), new Color(1f, 0.68f, 0.46f), 260f, 4.8f);
+            Point(new Vector3(5.55f, -0.4f, 22.6f), new Color(1f, 0.62f, 0.42f), 180f, 4f);
+            refs.Basement = Point(new Vector3(0.2f, -1.1f, 34f), new Color(0.55f, 0.08f, 0.07f), 280f, 8f);
+            Point(new Vector3(12.6f, 2.2f, 31f), new Color(0.35f, 0.4f, 0.3f), 140f, 6f);
+            Point(new Vector3(23.2f, 2f, 43.4f), new Color(0.42f, 0.46f, 0.32f), 180f, 5.2f);
 
             var moonLight = new GameObject("MoonLight");
             moonLight.transform.SetParent(root, false);
@@ -147,7 +147,7 @@ namespace Figura
             moon.type = LightType.Directional;
             moon.lightUnit = LightUnit.Lux;
             moon.color = new Color(0.55f, 0.6f, 0.75f);
-            moon.intensity = 0.22f;
+            moon.intensity = 0.08f;
             moon.shadows = LightShadows.Soft;
 
             var moonDisc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -172,10 +172,10 @@ namespace Figura
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.018f;
-            RenderSettings.fogColor = new Color(0.02f, 0.015f, 0.012f);
+            RenderSettings.fogDensity = 0.026f;
+            RenderSettings.fogColor = new Color(0.012f, 0.009f, 0.008f);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.025f, 0.02f, 0.018f);
+            RenderSettings.ambientLight = new Color(0.012f, 0.01f, 0.009f);
             RenderSettings.skybox = null;
             return refs;
         }
