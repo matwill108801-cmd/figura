@@ -35,9 +35,15 @@ namespace Figura
         GameObject hud;
         Slider lookSlider;
         Text lookValue;
+        Image menuDim;
+        GameObject titleScrim;
+        Light titleFill;
         Text menuKicker;
+        Text menuTitle;
         Text menuLead;
         Text playLabel;
+        RectTransform playRect;
+        RectTransform settingsRect;
         Text prologueText;
         Text prologueNext;
         Text endingKicker;
@@ -79,6 +85,16 @@ namespace Figura
 
             BuildAudio();
             BuildVolume();
+            var fill = new GameObject("TitleFill");
+            fill.transform.position = new Vector3(2.3f, 1.65f, 0.35f);
+            titleFill = fill.AddComponent<Light>();
+            titleFill.type = LightType.Point;
+            titleFill.lightUnit = LightUnit.Lumen;
+            titleFill.color = new Color(1f, 0.74f, 0.52f);
+            titleFill.intensity = 700f;
+            titleFill.range = 8f;
+            titleFill.shadows = LightShadows.None;
+            titleFill.enabled = false;
             BuildUi();
             ShowMenu(false);
         }
@@ -268,6 +284,70 @@ namespace Figura
             menuKicker.text = paused ? "пауза" : "хоррор от первого лица";
             menuLead.text = paused ? "Она всё ещё в доме." : "Дождь загнал тебя в дом. Можно уйти с ключом. Можно разбить её осколком.";
             playLabel.text = paused ? "Продолжить" : "Играть";
+            if (paused) LayoutPause();
+            else LayoutTitle();
+        }
+
+        void LayoutTitle()
+        {
+            menuDim.color = new Color(0f, 0f, 0f, 0.12f);
+            titleScrim.SetActive(true);
+            titleFill.enabled = true;
+            house.Door.localRotation = Quaternion.Euler(0f, -78f, 0f);
+            player.LightOn = false;
+            player.Flash.intensity = 0f;
+            player.Warp(new Vector3(3.55f, 0.08f, -0.85f), 7f);
+            player.Eyes.localRotation = Quaternion.Euler(12f, 0f, 0f);
+            figure.PoseBack(new Vector3(4.45f, 0f, 2.22f), new Vector3(4.45f, 0f, 8f));
+            PlaceText(menuKicker.rectTransform, new Vector2(72f, 250f), new Vector2(640f, 40f), TextAnchor.MiddleLeft);
+            PlaceText(menuTitle.rectTransform, new Vector2(68f, 168f), new Vector2(700f, 90f), TextAnchor.MiddleLeft);
+            PlaceText(menuLead.rectTransform, new Vector2(72f, 78f), new Vector2(500f, 80f), TextAnchor.MiddleLeft);
+            PlaceButton(playRect, new Vector2(64f, 4f), new Vector2(360f, 72f));
+            PlaceButton(settingsRect, new Vector2(64f, -84f), new Vector2(360f, 72f));
+        }
+
+        void LayoutPause()
+        {
+            menuDim.color = new Color(0f, 0f, 0f, 0.72f);
+            titleScrim.SetActive(false);
+            if (titleFill != null) titleFill.enabled = false;
+            PlaceText(menuKicker.rectTransform, new Vector2(0f, 180f), new Vector2(900f, 60f), TextAnchor.MiddleCenter);
+            PlaceText(menuTitle.rectTransform, new Vector2(0f, 100f), new Vector2(900f, 90f), TextAnchor.MiddleCenter);
+            PlaceText(menuLead.rectTransform, new Vector2(0f, 20f), new Vector2(760f, 80f), TextAnchor.MiddleCenter);
+            PlaceButton(playRect, new Vector2(0f, -80f), new Vector2(280f, 56f));
+            PlaceButton(settingsRect, new Vector2(0f, -152f), new Vector2(280f, 56f));
+        }
+
+        static void PlaceText(RectTransform rect, Vector2 pos, Vector2 size, TextAnchor align)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(align == TextAnchor.MiddleLeft ? 0f : 0.5f, 0.5f);
+            if (align == TextAnchor.MiddleLeft)
+            {
+                rect.anchorMin = new Vector2(0f, 0.5f);
+                rect.anchorMax = new Vector2(0f, 0.5f);
+            }
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+            var text = rect.GetComponent<Text>();
+            if (text != null) text.alignment = align;
+        }
+
+        static void PlaceButton(RectTransform rect, Vector2 pos, Vector2 size)
+        {
+            bool left = pos.x > 0f && size.x > 300f;
+            rect.anchorMin = rect.anchorMax = left ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+            rect.pivot = left ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+            var label = rect.GetComponentInChildren<Text>();
+            if (label == null) return;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = Vector2.zero;
+            label.rectTransform.offsetMax = Vector2.zero;
+            label.fontSize = size.y > 64f ? 26 : 22;
         }
 
         void OnPlay()
@@ -300,6 +380,14 @@ namespace Figura
         void Begin()
         {
             if (won) ResetGame();
+            if (!started)
+            {
+                figure.ClearPose();
+                titleFill.enabled = false;
+                house.Door.localRotation = Quaternion.identity;
+                player.LightOn = true;
+                player.Warp(new Vector3(4f, 0.08f, 6f), 90f);
+            }
             started = true;
             playing = true;
             won = false;
@@ -406,18 +494,30 @@ namespace Figura
             var canvasGo = new GameObject("Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            canvasGo.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1600, 900);
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            menu = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
+            menu = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.12f));
+            menuDim = menu.GetComponent<Image>();
+            titleScrim = Plate(menu.transform, new Vector2(620f, 900f), new Vector2(-490f, 0f), new Color(0.015f, 0.01f, 0.008f, 0.62f));
+            var scrimRect = titleScrim.GetComponent<RectTransform>();
+            scrimRect.anchorMin = new Vector2(0f, 0f);
+            scrimRect.anchorMax = new Vector2(0f, 1f);
+            scrimRect.pivot = new Vector2(0f, 0.5f);
+            scrimRect.sizeDelta = new Vector2(620f, 0f);
+            scrimRect.anchoredPosition = Vector2.zero;
             menuKicker = Label(menu.transform, "хоррор от первого лица", 18, new Vector2(0f, 180f), new Color(0.55f, 0.45f, 0.4f));
-            Label(menu.transform, "ФИГУРА", 72, new Vector2(0f, 100f), new Color(0.9f, 0.84f, 0.74f));
+            menuTitle = Label(menu.transform, "ФИГУРА", 72, new Vector2(0f, 100f), new Color(0.9f, 0.84f, 0.74f));
             menuLead = Label(menu.transform, "", 22, new Vector2(0f, 20f), new Color(0.8f, 0.72f, 0.64f));
             menuLead.rectTransform.sizeDelta = new Vector2(760f, 80f);
             var play = Button(menu.transform, "Играть", new Vector2(0f, -80f), OnPlay);
             playLabel = play.GetComponentInChildren<Text>();
-            Button(menu.transform, "Настройки", new Vector2(0f, -152f), OpenSettings);
+            playRect = play.GetComponent<RectTransform>();
+            var settingsButton = Button(menu.transform, "Настройки", new Vector2(0f, -152f), OpenSettings);
+            settingsRect = settingsButton.GetComponent<RectTransform>();
 
             settings = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
             Label(settings.transform, "настройки", 18, new Vector2(0f, 140f), new Color(0.55f, 0.45f, 0.4f));

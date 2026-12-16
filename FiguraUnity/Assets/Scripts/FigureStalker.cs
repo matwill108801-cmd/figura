@@ -23,8 +23,27 @@ namespace Figura
         float stare;
         float cooldown = 36f;
         bool hallIntro;
+        bool titlePose;
 
         public bool Visible => present;
+
+        public void PoseBack(Vector3 feet, Vector3 faceToward)
+        {
+            feet.y = Ground(feet.x, feet.z);
+            transform.position = feet;
+            faceToward.y = feet.y;
+            transform.LookAt(faceToward);
+            present = false;
+            titlePose = true;
+            body.gameObject.SetActive(true);
+            if (head != null) head.localRotation = Quaternion.identity;
+        }
+
+        public void ClearPose()
+        {
+            titlePose = false;
+            if (body != null) body.gameObject.SetActive(false);
+        }
 
         public void Build()
         {
@@ -60,8 +79,15 @@ namespace Figura
             present = false;
             cooldown = 36f;
             hallIntro = false;
+            titlePose = false;
             stare = 0f;
             if (body != null) body.gameObject.SetActive(false);
+        }
+
+        void Update()
+        {
+            if (!titlePose || head == null) return;
+            head.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * 0.55f) * 7f, 0f);
         }
 
         public void Tick(Transform eyes, Vector3 feet, bool hasShard, bool playing)
