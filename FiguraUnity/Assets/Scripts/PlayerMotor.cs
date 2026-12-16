@@ -11,6 +11,7 @@ namespace Figura
         public Light Flash;
         public bool LightOn = true;
         public float Battery = 100f;
+        public float LookScale = 1f;
 
         CharacterController body;
         float pitch;
@@ -116,8 +117,9 @@ namespace Figura
                 var look = mouse.delta.ReadValue();
                 look.x = Mathf.Clamp(look.x, -35f, 35f);
                 look.y = Mathf.Clamp(look.y, -35f, 35f);
-                transform.Rotate(0f, look.x * 0.065f, 0f);
-                pitch = Mathf.Clamp(pitch - look.y * 0.055f, -75f, 75f);
+                var scale = Mathf.Clamp(LookScale, 0.25f, 2.5f);
+                transform.Rotate(0f, look.x * 0.065f * scale, 0f);
+                pitch = Mathf.Clamp(pitch - look.y * 0.055f * scale, -75f, 75f);
                 Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             }
 

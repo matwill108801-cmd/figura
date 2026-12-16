@@ -29,9 +29,12 @@ namespace Figura
 
         Font font;
         GameObject menu;
+        GameObject settings;
         GameObject prologuePanel;
         GameObject ending;
         GameObject hud;
+        Slider lookSlider;
+        Text lookValue;
         Text menuKicker;
         Text menuLead;
         Text playLabel;
@@ -67,6 +70,7 @@ namespace Figura
             var body = new GameObject("Player");
             player = body.AddComponent<PlayerMotor>();
             player.Boot();
+            player.LookScale = PlayerPrefs.GetFloat("figura.look", 1f);
             player.Warp(new Vector3(4f, 0.08f, 6f), 90f);
 
             var stalker = new GameObject("Figure");
@@ -83,6 +87,12 @@ namespace Figura
         {
             var keys = Keyboard.current;
             var mouse = Mouse.current;
+            if (settings != null && settings.activeSelf && keys != null && keys.escapeKey.wasPressedThisFrame)
+            {
+                CloseSettings();
+                return;
+            }
+
             if (playing && !won && keys != null && keys.escapeKey.wasPressedThisFrame)
             {
                 playing = false;
@@ -251,6 +261,7 @@ namespace Figura
         void ShowMenu(bool paused)
         {
             menu.SetActive(true);
+            settings.SetActive(false);
             hud.SetActive(false);
             ending.SetActive(false);
             prologuePanel.SetActive(false);
@@ -406,8 +417,22 @@ namespace Figura
             menuLead.rectTransform.sizeDelta = new Vector2(760f, 80f);
             var play = Button(menu.transform, "Играть", new Vector2(0f, -80f), OnPlay);
             playLabel = play.GetComponentInChildren<Text>();
+            Button(menu.transform, "Настройки", new Vector2(0f, -152f), OpenSettings);
+
+            settings = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
+            Label(settings.transform, "настройки", 18, new Vector2(0f, 140f), new Color(0.55f, 0.45f, 0.4f));
+            Label(settings.transform, "Чувствительность мыши", 28, new Vector2(0f, 70f), new Color(0.9f, 0.84f, 0.74f));
+            lookSlider = MakeSlider(settings.transform, new Vector2(0f, 0f));
+            lookSlider.minValue = 0.25f;
+            lookSlider.maxValue = 2.5f;
+            lookSlider.value = player.LookScale;
+            lookSlider.onValueChanged.AddListener(OnLookChanged);
+            lookValue = Label(settings.transform, LookLabel(player.LookScale), 22, new Vector2(0f, -50f), new Color(0.8f, 0.72f, 0.64f));
+            Button(settings.transform, "Назад", new Vector2(0f, -140f), CloseSettings);
+            settings.SetActive(false);
 
             prologuePanel = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.55f));
+            Plate(prologuePanel.transform, new Vector2(980f, 420f), new Vector2(0f, -16f), new Color(0.03f, 0.02f, 0.018f, 0.94f));
             Label(prologuePanel.transform, "пролог", 18, new Vector2(0f, 80f), new Color(0.55f, 0.45f, 0.4f));
             prologueText = Label(prologuePanel.transform, "", 26, new Vector2(0f, 10f), new Color(0.9f, 0.84f, 0.74f));
             prologueText.rectTransform.sizeDelta = new Vector2(820f, 120f);
@@ -430,6 +455,13 @@ namespace Figura
             hudRect.anchorMax = Vector2.one;
             hudRect.offsetMin = Vector2.zero;
             hudRect.offsetMax = Vector2.zero;
+            var topBar = Plate(hud.transform, new Vector2(1600f, 120f), new Vector2(0f, 390f), new Color(0.02f, 0.015f, 0.012f, 0.9f));
+            var topRect = topBar.GetComponent<RectTransform>();
+            topRect.anchorMin = new Vector2(0f, 1f);
+            topRect.anchorMax = new Vector2(1f, 1f);
+            topRect.pivot = new Vector2(0.5f, 1f);
+            topRect.sizeDelta = new Vector2(0f, 120f);
+            topRect.anchoredPosition = Vector2.zero;
             objective = Label(hud.transform, "Рычаг от подвала лежит в кладовой.", 22, new Vector2(0f, 390f), new Color(0.86f, 0.8f, 0.7f));
             location = Label(hud.transform, "", 18, new Vector2(-560f, 390f), new Color(0.6f, 0.5f, 0.45f));
             battery = Label(hud.transform, "фонарик", 18, new Vector2(560f, 390f), new Color(0.7f, 0.75f, 0.55f));
@@ -439,6 +471,32 @@ namespace Figura
             var cross = Label(hud.transform, "+", 28, Vector2.zero, new Color(1f, 1f, 1f, 0.8f));
             cross.alignment = TextAnchor.MiddleCenter;
             hud.SetActive(false);
+        }
+
+        void OpenSettings()
+        {
+            menu.SetActive(false);
+            settings.SetActive(true);
+            lookSlider.SetValueWithoutNotify(player.LookScale);
+            lookValue.text = LookLabel(player.LookScale);
+        }
+
+        void CloseSettings()
+        {
+            settings.SetActive(false);
+            ShowMenu(started && !won);
+        }
+
+        void OnLookChanged(float value)
+        {
+            player.LookScale = value;
+            lookValue.text = LookLabel(value);
+            PlayerPrefs.SetFloat("figura.look", value);
+        }
+
+        static string LookLabel(float value)
+        {
+            return Mathf.RoundToInt(value * 100f) + "%";
         }
 
         GameObject Panel(Transform parent, Color color)
@@ -453,6 +511,46 @@ namespace Figura
             var image = go.AddComponent<Image>();
             image.color = color;
             return go;
+        }
+
+        GameObject Plate(Transform parent, Vector2 size, Vector2 pos, Color color)
+        {
+            var go = new GameObject("plate");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.sizeDelta = size;
+            rect.anchoredPosition = pos;
+            var image = go.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return go;
+        }
+
+        Slider MakeSlider(Transform parent, Vector2 pos)
+        {
+            var go = new GameObject("slider");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(460f, 22f);
+            rect.anchoredPosition = pos;
+            var track = go.AddComponent<Image>();
+            track.color = new Color(0.1f, 0.07f, 0.06f, 1f);
+
+            var fill = new GameObject("fill");
+            fill.transform.SetParent(go.transform, false);
+            var fillRect = fill.AddComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = new Vector2(3f, 3f);
+            fillRect.offsetMax = new Vector2(-3f, -3f);
+            var fillImage = fill.AddComponent<Image>();
+            fillImage.color = new Color(0.62f, 0.38f, 0.24f, 1f);
+
+            var slider = go.AddComponent<Slider>();
+            slider.fillRect = fillRect;
+            slider.targetGraphic = track;
+            slider.direction = Slider.Direction.LeftToRight;
+            return slider;
         }
 
         Text Label(Transform parent, string value, int size, Vector2 pos, Color color)
