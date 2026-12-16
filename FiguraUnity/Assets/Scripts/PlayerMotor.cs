@@ -71,9 +71,8 @@ namespace Figura
         void Update()
         {
             if (!Control || Eyes == null) return;
-            var mouse = Mouse.current;
             var keys = Keyboard.current;
-            if (mouse == null || keys == null) return;
+            if (keys == null) return;
 
             if (keys.fKey.wasPressedThisFrame)
             {
@@ -112,13 +111,15 @@ namespace Figura
         {
             if (!Control || Eyes == null) return;
             var mouse = Mouse.current;
-            if (mouse == null) return;
-            var look = mouse.delta.ReadValue();
-            look.x = Mathf.Clamp(look.x, -35f, 35f);
-            look.y = Mathf.Clamp(look.y, -35f, 35f);
-            transform.Rotate(0f, look.x * 0.065f, 0f);
-            pitch = Mathf.Clamp(pitch - look.y * 0.055f, -75f, 75f);
-            Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            if (mouse != null)
+            {
+                var look = mouse.delta.ReadValue();
+                look.x = Mathf.Clamp(look.x, -35f, 35f);
+                look.y = Mathf.Clamp(look.y, -35f, 35f);
+                transform.Rotate(0f, look.x * 0.065f, 0f);
+                pitch = Mathf.Clamp(pitch - look.y * 0.055f, -75f, 75f);
+                Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
 
             bob += Time.deltaTime * (runningHeld ? 8f : 5.5f) * (movingHeld ? 1f : 0f);
             var bobY = movingHeld ? Mathf.Sin(bob) * 0.02f : 0f;
@@ -129,7 +130,7 @@ namespace Figura
                 Battery = Mathf.Max(0f, Battery - Time.deltaTime * 1.15f);
                 if (Battery <= 0f) LightOn = false;
             }
-            var dim = Battery < 18f ? 0.45f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 0.55f : 1f;
+            var dim = Battery < 18f ? 0.55f + Mathf.PerlinNoise(Time.time * 1.5f, 0f) * 0.2f : 1f;
             Flash.intensity = LightOn && Battery > 0f ? 1400f * dim : 0f;
         }
     }

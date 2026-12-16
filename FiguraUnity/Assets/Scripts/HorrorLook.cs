@@ -23,17 +23,19 @@ namespace Figura
 
         static Shader lit;
         static Shader unlit;
+        static Material glowSource;
 
-        public static void Init()
+        public static bool Init()
         {
             var litMat = Resources.Load<Material>("FiguraLit");
             var unlitMat = Resources.Load<Material>("FiguraUnlit");
+            glowSource = Resources.Load<Material>("FiguraGlow");
             lit = litMat != null ? litMat.shader : Shader.Find("Universal Render Pipeline/Lit");
             unlit = unlitMat != null ? unlitMat.shader : Shader.Find("Universal Render Pipeline/Unlit");
-            if (lit == null || unlit == null)
+            if (lit == null || unlit == null || glowSource == null)
             {
                 Debug.LogError("FIGURA shaders missing");
-                return;
+                return false;
             }
             Plaster = Make(lit, new Color(0.32f, 0.16f, 0.13f), new Color(0.12f, 0.05f, 0.04f), 0.18f, 3);
             Wood = Make(lit, new Color(0.24f, 0.13f, 0.08f), new Color(0.08f, 0.04f, 0.02f), 0.28f, 7);
@@ -52,6 +54,7 @@ namespace Figura
             Unlit = new Material(unlit);
             Unlit.SetColor("_BaseColor", new Color(0.75f, 0.72f, 0.62f));
             Emissive = Glow(new Color(0.02f, 0.08f, 0.04f), new Color(0.1f, 0.45f, 0.2f));
+            return true;
         }
 
         public static Material For(string name)
@@ -80,7 +83,7 @@ namespace Figura
 
         static Material Glow(Color color, Color emission)
         {
-            var mat = new Material(lit);
+            var mat = new Material(glowSource);
             mat.SetColor("_BaseColor", color);
             mat.SetColor("_EmissionColor", emission);
             mat.EnableKeyword("_EMISSION");

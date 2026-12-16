@@ -55,7 +55,11 @@ namespace Figura
 
         void Awake()
         {
-            HorrorLook.Init();
+            if (!HorrorLook.Init())
+            {
+                ShowShaderFailure();
+                return;
+            }
             house = HouseBuilder.Build();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -231,6 +235,17 @@ namespace Figura
             if (p.z < 2f && p.z > -2f) return "Крыльцо";
             if (p.z > 2f && p.x < 8f) return "Прихожая";
             return "";
+        }
+
+        void ShowShaderFailure()
+        {
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            var canvasGo = new GameObject("Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var text = Label(canvasGo.transform, "Шейдеры не попали в сборку.", 28, Vector2.zero, new Color(0.9f, 0.84f, 0.74f));
+            text.rectTransform.sizeDelta = new Vector2(900f, 80f);
         }
 
         void ShowMenu(bool paused)

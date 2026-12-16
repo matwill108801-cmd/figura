@@ -129,16 +129,16 @@ namespace Figura
             door.transform.localPosition = new Vector3(0.95f, 1.18f, 0f);
             refs.Door = doorPivot.transform;
 
-            refs.Foyer = Point(new Vector3(4f, 2.35f, 6f), new Color(1f, 0.78f, 0.58f), 900f, 11f);
-            refs.Hall = Point(new Vector3(10f, 2.4f, 8f), new Color(1f, 0.82f, 0.62f), 700f, 12f);
-            refs.Bed = Point(new Vector3(16.2f, 2.25f, 4.2f), new Color(1f, 0.62f, 0.48f), 420f, 8f);
-            Point(new Vector3(15.2f, 2.25f, 12f), new Color(0.55f, 0.7f, 0.58f), 480f, 8f);
-            refs.Kitchen = Point(new Vector3(10f, 2.3f, 20.5f), new Color(1f, 0.84f, 0.62f), 800f, 11f);
-            Point(new Vector3(5.55f, 1.35f, 23.4f), new Color(1f, 0.75f, 0.55f), 500f, 8f);
-            Point(new Vector3(5.55f, -0.4f, 22.6f), new Color(1f, 0.7f, 0.5f), 350f, 6f);
-            refs.Basement = Point(new Vector3(0.2f, -1.1f, 34f), new Color(0.7f, 0.12f, 0.1f), 550f, 12f);
-            Point(new Vector3(12.6f, 2.2f, 31f), new Color(0.45f, 0.5f, 0.38f), 280f, 10f);
-            Point(new Vector3(23.2f, 2f, 43.4f), new Color(0.55f, 0.58f, 0.42f), 360f, 9f);
+            refs.Foyer = Point(new Vector3(4f, 2.35f, 6f), new Color(1f, 0.78f, 0.58f), 900f, 7f);
+            refs.Hall = Point(new Vector3(10f, 2.4f, 8f), new Color(1f, 0.82f, 0.62f), 700f, 8f);
+            refs.Bed = Point(new Vector3(16.2f, 2.25f, 4.2f), new Color(1f, 0.62f, 0.48f), 420f, 6f);
+            Point(new Vector3(15.2f, 2.25f, 12f), new Color(0.55f, 0.7f, 0.58f), 480f, 6f);
+            refs.Kitchen = Point(new Vector3(10f, 2.3f, 20.5f), new Color(1f, 0.84f, 0.62f), 800f, 8f);
+            Point(new Vector3(5.55f, 1.35f, 23.4f), new Color(1f, 0.75f, 0.55f), 500f, 5.5f);
+            Point(new Vector3(5.55f, -0.4f, 22.6f), new Color(1f, 0.7f, 0.5f), 350f, 4.5f);
+            refs.Basement = Point(new Vector3(0.2f, -1.1f, 34f), new Color(0.7f, 0.12f, 0.1f), 550f, 9f);
+            Point(new Vector3(12.6f, 2.2f, 31f), new Color(0.45f, 0.5f, 0.38f), 280f, 7f);
+            Point(new Vector3(23.2f, 2f, 43.4f), new Color(0.55f, 0.58f, 0.42f), 360f, 6f);
 
             var moonLight = new GameObject("MoonLight");
             moonLight.transform.SetParent(root, false);
