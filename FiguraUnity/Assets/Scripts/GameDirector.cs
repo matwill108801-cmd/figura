@@ -406,8 +406,10 @@ namespace Figura
             skipHold = 0f;
             skipRoot.SetActive(true);
             skipFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-            cutscene.url = path;
-            cutscene.Play();
+            cutscene.targetCameraAlpha = 1f;
+            cutscene.url = new System.Uri(path).AbsoluteUri;
+            cutscene.Prepare();
+            cutscene.prepareCompleted += OnCutsceneReady;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = false;
         }
@@ -420,11 +422,23 @@ namespace Figura
             if (skipHold >= 3f) FinishCutscene();
         }
 
+        void OnCutsceneReady(VideoPlayer player)
+        {
+            player.prepareCompleted -= OnCutsceneReady;
+            if (!inCutscene) return;
+            player.Play();
+        }
+
         void FinishCutscene()
         {
             if (!inCutscene) return;
             inCutscene = false;
-            if (cutscene != null && cutscene.isPlaying) cutscene.Stop();
+            if (cutscene != null)
+            {
+                cutscene.prepareCompleted -= OnCutsceneReady;
+                if (cutscene.isPlaying) cutscene.Stop();
+                cutscene.targetCameraAlpha = 0f;
+            }
             if (skipRoot != null) skipRoot.SetActive(false);
             Begin();
         }
@@ -644,6 +658,8 @@ namespace Figura
             cutscene.renderMode = VideoRenderMode.CameraNearPlane;
             cutscene.targetCamera = player.Eyes.GetComponent<Camera>();
             cutscene.targetCameraAlpha = 1f;
+            cutscene.waitForFirstFrame = true;
+            cutscene.skipOnDrop = false;
             cutscene.aspectRatio = VideoAspectRatio.FitInside;
             cutscene.audioOutputMode = VideoAudioOutputMode.Direct;
             cutscene.loopPointReached += _ => FinishCutscene();
