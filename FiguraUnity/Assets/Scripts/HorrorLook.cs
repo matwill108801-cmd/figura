@@ -26,8 +26,15 @@ namespace Figura
 
         public static void Init()
         {
-            lit = Shader.Find("Universal Render Pipeline/Lit");
-            unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var litMat = Resources.Load<Material>("FiguraLit");
+            var unlitMat = Resources.Load<Material>("FiguraUnlit");
+            lit = litMat != null ? litMat.shader : Shader.Find("Universal Render Pipeline/Lit");
+            unlit = unlitMat != null ? unlitMat.shader : Shader.Find("Universal Render Pipeline/Unlit");
+            if (lit == null || unlit == null)
+            {
+                Debug.LogError("FIGURA shaders missing");
+                return;
+            }
             Plaster = Make(lit, new Color(0.32f, 0.16f, 0.13f), new Color(0.12f, 0.05f, 0.04f), 0.18f, 3);
             Wood = Make(lit, new Color(0.24f, 0.13f, 0.08f), new Color(0.08f, 0.04f, 0.02f), 0.28f, 7);
             Concrete = Make(lit, new Color(0.26f, 0.24f, 0.22f), new Color(0.08f, 0.07f, 0.07f), 0.12f, 11);

@@ -75,11 +75,6 @@ namespace Figura
             var keys = Keyboard.current;
             if (mouse == null || keys == null) return;
 
-            var look = mouse.delta.ReadValue();
-            transform.Rotate(0f, look.x * 0.08f, 0f);
-            pitch = Mathf.Clamp(pitch - look.y * 0.07f, -75f, 75f);
-            Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-
             if (keys.fKey.wasPressedThisFrame)
             {
                 if (!LightOn && Battery <= 0f) return;
@@ -101,13 +96,32 @@ namespace Figura
 
             var running = keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed;
             var speed = running ? 3.7f : 2.15f;
-            if (body.isGrounded && vertical < 0f) vertical = -2f;
-            vertical += -20f * Time.deltaTime;
+            if (body.isGrounded)
+                vertical = -1.5f;
+            else
+                vertical += -20f * Time.deltaTime;
             body.Move(wish * speed * Time.deltaTime + Vector3.up * vertical * Time.deltaTime);
+            runningHeld = running;
+            movingHeld = wish.sqrMagnitude > 0.1f && body.isGrounded;
+        }
 
-            var moving = wish.sqrMagnitude > 0.1f && body.isGrounded;
-            bob += Time.deltaTime * (running ? 9f : 6.2f) * (moving ? 1f : 0f);
-            var bobY = moving ? Mathf.Sin(bob) * 0.035f : 0f;
+        bool runningHeld;
+        bool movingHeld;
+
+        void LateUpdate()
+        {
+            if (!Control || Eyes == null) return;
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            var look = mouse.delta.ReadValue();
+            look.x = Mathf.Clamp(look.x, -35f, 35f);
+            look.y = Mathf.Clamp(look.y, -35f, 35f);
+            transform.Rotate(0f, look.x * 0.065f, 0f);
+            pitch = Mathf.Clamp(pitch - look.y * 0.055f, -75f, 75f);
+            Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+            bob += Time.deltaTime * (runningHeld ? 8f : 5.5f) * (movingHeld ? 1f : 0f);
+            var bobY = movingHeld ? Mathf.Sin(bob) * 0.02f : 0f;
             Eyes.localPosition = new Vector3(0f, 1.58f + bobY, 0f);
 
             if (LightOn && Battery > 0f)

@@ -106,7 +106,7 @@ namespace Figura
                 if (hasKey && p.z < -1.15f && p.x > 2.2f && p.x < 5.8f) ShowEnding(false);
                 UpdateHud();
                 UpdateFog();
-                if (house.Hall != null) house.Hall.intensity = 500f + Mathf.PerlinNoise(Time.time * 6f, 2f) * 500f;
+                if (house.Hall != null) house.Hall.intensity = 760f + Mathf.PerlinNoise(Time.time * 0.7f, 2f) * 80f;
             }
 
 #if UNITY_EDITOR
@@ -332,7 +332,7 @@ namespace Figura
             vignette.intensity.Override(0.42f);
             vignette.smoothness.Override(0.4f);
             var grain = volume.profile.Add<FilmGrain>();
-            grain.intensity.Override(0.28f);
+            grain.intensity.Override(0.1f);
             grain.type.Override(FilmGrainLookup.Medium1);
             var color = volume.profile.Add<ColorAdjustments>();
             color.postExposure.Override(-0.25f);
