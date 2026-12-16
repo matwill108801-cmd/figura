@@ -41,10 +41,13 @@ namespace Figura
             face.transform.localPosition = new Vector3(0f, 0f, 0.13f);
             face.transform.localScale = new Vector3(0.22f, 0.26f, 1f);
             Object.DestroyImmediate(face.GetComponent<Collider>());
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            mat.SetTexture("_BaseMap", Face());
-            mat.SetColor("_BaseColor", Color.white);
-            face.GetComponent<Renderer>().sharedMaterial = mat;
+            if (HorrorLook.Unlit != null)
+            {
+                var mat = new Material(HorrorLook.Unlit);
+                mat.SetTexture("_BaseMap", Face());
+                mat.SetColor("_BaseColor", Color.white);
+                face.GetComponent<Renderer>().sharedMaterial = mat;
+            }
             Arm(body, -1);
             Arm(body, 1);
             Leg(body, -1);
