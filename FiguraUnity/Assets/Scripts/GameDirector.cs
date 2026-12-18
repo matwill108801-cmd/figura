@@ -16,6 +16,10 @@ namespace Figura
         AudioSource drone;
         AudioSource stings;
         AudioClip blip;
+        AudioClip scream;
+        GameObject scareRoot;
+        Image scareFlash;
+        float scareLeft;
 
         bool hasKey;
         bool hasLever;
@@ -154,6 +158,8 @@ namespace Figura
             if (playing && !won)
             {
                 figure.Tick(player.Eyes, player.transform.position, hasShard, true);
+                if (figure.TakeScare()) BeginScare();
+                TickScare();
                 InteractLook();
                 if (hasKey)
                 {
@@ -381,6 +387,24 @@ namespace Figura
             label.rectTransform.offsetMin = Vector2.zero;
             label.rectTransform.offsetMax = Vector2.zero;
             label.fontSize = size.y > 64f ? 26 : 22;
+        }
+
+        void BeginScare()
+        {
+            scareLeft = 0.7f;
+            scareRoot.SetActive(true);
+            scareFlash.color = new Color(0.93f, 0.88f, 0.82f, 1f);
+            if (stings != null && scream != null) stings.PlayOneShot(scream, 0.9f);
+            player.Jolt();
+        }
+
+        void TickScare()
+        {
+            if (scareLeft <= 0f || scareRoot == null) return;
+            scareLeft -= Time.deltaTime;
+            float alpha = scareLeft > 0.45f ? 1f : Mathf.Clamp01(scareLeft / 0.45f);
+            scareFlash.color = new Color(0.05f, 0.02f, 0.02f, alpha);
+            if (scareLeft <= 0f) scareRoot.SetActive(false);
         }
 
         void OnPlay()
@@ -620,6 +644,16 @@ namespace Figura
                 ping[i] = Mathf.Sin(i / (float)rate * 70f * Mathf.PI * 2f) * env * 0.4f;
             }
             blip.SetData(ping, 0);
+            scream = AudioClip.Create("scream", rate / 2, 1, rate, false);
+            var yell = new float[rate / 2];
+            for (int i = 0; i < yell.Length; i++)
+            {
+                float u = i / (float)yell.Length;
+                float env = u < 0.08f ? u / 0.08f : 1f - u;
+                float tone = Mathf.Sin(i / (float)rate * Mathf.Lerp(180f, 70f, u) * Mathf.PI * 2f);
+                yell[i] = (tone * 0.55f + (Random.value * 2f - 1f) * 0.35f) * env;
+            }
+            scream.SetData(yell, 0);
             stings = gameObject.AddComponent<AudioSource>();
             stings.playOnAwake = false;
             stings.spatialBlend = 0f;
@@ -708,6 +742,26 @@ namespace Figura
             note = Label(hud.transform, "", 22, new Vector2(0f, -300f), new Color(0.9f, 0.86f, 0.75f));
             note.rectTransform.sizeDelta = new Vector2(900f, 80f);
             prompt = Label(hud.transform, "", 22, new Vector2(0f, -360f), new Color(0.95f, 0.9f, 0.8f));
+            scareRoot = new GameObject("Scare");
+            scareRoot.transform.SetParent(canvasGo.transform, false);
+            var scareRect = scareRoot.AddComponent<RectTransform>();
+            scareRect.anchorMin = Vector2.zero;
+            scareRect.anchorMax = Vector2.one;
+            scareRect.offsetMin = Vector2.zero;
+            scareRect.offsetMax = Vector2.zero;
+            scareFlash = scareRoot.AddComponent<Image>();
+            scareFlash.color = new Color(0.92f, 0.86f, 0.8f, 0f);
+            scareFlash.raycastTarget = false;
+            var faceGo = new GameObject("ScareFace");
+            faceGo.transform.SetParent(scareRoot.transform, false);
+            var faceRect = faceGo.AddComponent<RectTransform>();
+            faceRect.sizeDelta = new Vector2(820f, 820f);
+            var raw = faceGo.AddComponent<RawImage>();
+            raw.texture = figure.FaceTex;
+            raw.color = Color.white;
+            raw.raycastTarget = false;
+            scareRoot.SetActive(false);
+
             var cross = Label(hud.transform, "+", 28, Vector2.zero, new Color(1f, 1f, 1f, 0.8f));
             cross.alignment = TextAnchor.MiddleCenter;
             hud.SetActive(false);

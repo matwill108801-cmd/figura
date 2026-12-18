@@ -17,6 +17,7 @@ namespace Figura
         float pitch;
         float bob;
         float vertical;
+        float jolt;
 
         public void Boot()
         {
@@ -56,6 +57,11 @@ namespace Figura
             Flash.innerSpotAngle = 18f;
             Flash.shadows = LightShadows.Soft;
             Flash.shadowStrength = 0.85f;
+        }
+
+        public void Jolt()
+        {
+            jolt = 0.45f;
         }
 
         public void Warp(Vector3 pos, float yawDegrees)
@@ -125,7 +131,13 @@ namespace Figura
 
             bob += Time.deltaTime * (runningHeld ? 8f : 5.5f) * (movingHeld ? 1f : 0f);
             var bobY = movingHeld ? Mathf.Sin(bob) * 0.02f : 0f;
-            Eyes.localPosition = new Vector3(0f, 1.58f + bobY, 0f);
+            var kick = Vector3.zero;
+            if (jolt > 0f)
+            {
+                jolt -= Time.deltaTime;
+                kick = new Vector3(Random.Range(-0.03f, 0.03f), Random.Range(-0.04f, 0.02f), 0f);
+            }
+            Eyes.localPosition = new Vector3(0f, 1.58f + bobY, 0f) + kick;
 
             if (LightOn && Battery > 0f)
             {
