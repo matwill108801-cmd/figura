@@ -42,8 +42,7 @@ namespace Figura
                 new[] { MakeGap("s", 8.7f, 11.3f), MakeGap("e", 18.2f, 20.8f), MakeGap("n", 4.2f, 6.9f), MakeGap("n", 11, 14) },
                 new[] { new RectR(4.05f, 21, 3.05f, 5.25f) }, null);
             Room("Кладовая", 16, 17.4f, 6, 5.4f, 0, "wood", "plank", 2.7f, true, "w", null, null, null);
-            Room("Подвал", -8, 26.02f, 16, 16, -3, "concrete", "concrete", 2.5f, true, "s", null, null,
-                new[] { new RectR(4.15f, 26.02f, 2.8f, 1.4f) }, 2.45f);
+            Room("Подвал", -8, 26.02f, 16, 16, -3, "concrete", "concrete", 2.5f, true, "s", null, null, null, 2.45f);
             Room("Чаща", 10, 26, 24, 24, 0, "dirt", "thicket", 4.4f, false, "s", null, null, null);
 
             Wall(4, 21, 4, 26, -3, "concrete", 2.98f, true);
@@ -76,6 +75,7 @@ namespace Figura
             hatchBox.size = new Vector3(3.2f, 1.05f, 0.36f);
             Wall(4.14f, 21f, 4.14f, 25.95f, 0f, "wood", 1.12f, true);
             Wall(7.02f, 21f, 7.02f, 25.95f, 0f, "wood", 1.12f, true);
+            Box(new Vector3(3.15f, 0.72f, 0.34f), -0.64f, 5.48f, 26.14f, HorrorLook.Concrete, true);
 
             refs.WoodsGate = new GameObject("WoodsGate");
             refs.WoodsGate.transform.SetParent(root, false);
