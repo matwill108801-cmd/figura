@@ -29,25 +29,25 @@ namespace Figura
             root = house.transform;
             var refs = new HouseRefs();
 
-            Room("Крыльцо", 2, -2, 4, 4, 0, "wood", "wood", 2.7f, false, "n", null, null, null);
-            Room("Прихожая", 0, 2, 8, 8, 0, "wood", "wood", 2.7f, true, "e",
+            Room("Крыльцо", 2, -2, 4, 4, 0, "wood", "plank", 2.7f, false, "n", null, null, null);
+            Room("Прихожая", 0, 2, 8, 8, 0, "wood", "plank", 2.7f, true, "e",
                 new[] { MakeGap("s", 3, 5), MakeGap("e", 4, 7) }, null, null);
-            Room("Коридор", 8, 0, 4, 16, 0, "wood", "wood", 2.7f, true, "n",
+            Room("Коридор", 8, 0, 4, 16, 0, "wood", "plank", 2.7f, true, "n",
                 new[] { MakeGap("w", 4, 7), MakeGap("e", 2, 4.5f), MakeGap("e", 9.2f, 11.6f), MakeGap("n", 8.7f, 11.3f) }, null, null);
-            Room("Спальня", 12, 0, 9, 8, 0, "wood", "wood", 2.7f, true, "w",
+            Room("Спальня", 12, 0, 9, 8, 0, "wood", "plank", 2.7f, true, "w",
                 new[] { MakeGap("w", 2, 4.5f) }, null, null);
-            Room("Ванная", 12, 8, 6, 7, 0, "wood", "wood", 2.7f, true, "ws",
+            Room("Ванная", 12, 8, 6, 7, 0, "wood", "plank", 2.7f, true, "ws",
                 new[] { MakeGap("w", 9.2f, 11.6f) }, null, null);
-            Room("Кухня", 4, 16, 12, 10, 0, "wood", "wood", 2.7f, true, "",
+            Room("Кухня", 4, 16, 12, 10, 0, "wood", "plank", 2.7f, true, "",
                 new[] { MakeGap("s", 8.7f, 11.3f), MakeGap("e", 18.2f, 20.8f), MakeGap("n", 4.2f, 6.9f), MakeGap("n", 11, 14) },
                 new[] { new RectR(4.05f, 21, 3.05f, 5.25f) }, null);
-            Room("Кладовая", 16, 17.4f, 6, 5.4f, 0, "wood", "wood", 2.7f, true, "w", null, null, null);
+            Room("Кладовая", 16, 17.4f, 6, 5.4f, 0, "wood", "plank", 2.7f, true, "w", null, null, null);
             Room("Подвал", -8, 26.02f, 16, 16, -3, "concrete", "concrete", 2.5f, true, "s", null, null,
                 new[] { new RectR(4.15f, 26.02f, 2.8f, 1.4f) }, 2.45f);
             Room("Чаща", 10, 26, 24, 24, 0, "dirt", "thicket", 4.4f, false, "s", null, null, null);
 
             Wall(4, 21, 4, 26, -3, "concrete", 2.98f, true);
-            Wall(4.2f, 26, 6.9f, 26, 0, "wood", 2.7f, true);
+            Wall(4.2f, 26, 6.9f, 26, 0, "plank", 2.7f, true);
             Wall(6.95f, 21, 6.95f, 26.02f, -3, "concrete", 3.02f, true);
             Wall(-8, 26, 4.15f, 26, -3, "concrete", 2.5f, true);
             Wall(6.95f, 26, 8, 26, -3, "concrete", 2.5f, true);
@@ -87,20 +87,23 @@ namespace Figura
             gateBox.center = new Vector3(0f, 0.85f, 0f);
             gateBox.size = new Vector3(2.9f, 1.7f, 0.22f);
 
-            Box(new Vector3(1.2f, 0.72f, 0.48f), 0, 20.5f, 21.5f, HorrorLook.Wood, true);
-            Box(new Vector3(1.1f, 0.7f, 0.7f), 0, 6.3f, 7.6f, HorrorLook.Wood, true);
-            Box(new Vector3(0.45f, 1.3f, 0.8f), 0, 11.15f, 1.2f, HorrorLook.Dark, true);
-            Box(new Vector3(2.1f, 0.55f, 1.5f), 0, 16.7f, 5.4f, HorrorLook.Wood, true);
-            Box(new Vector3(1.7f, 0.55f, 0.75f), 0, 15.4f, 13.5f, HorrorLook.Tile, true);
-            Box(new Vector3(0.7f, 1.9f, 0.7f), 0, 14.7f, 17.7f, HorrorLook.Dark, true);
-            Box(new Vector3(1.5f, 0.72f, 0.9f), 0, 9.3f, 21.2f, HorrorLook.Wood, true);
-            Box(new Vector3(1.3f, 0.7f, 0.8f), -3, -1.4f, 36f, HorrorLook.Dark, true);
-            Box(new Vector3(0.7f, 0.55f, 0.7f), -3, -6.2f, 31f, HorrorLook.Dark, true);
-            Box(new Vector3(0.6f, 0.4f, 0.6f), -3, 5.4f, 39f, HorrorLook.Dark, true);
-            Box(new Vector3(0.12f, 2.1f, 1.3f), 0, 18.55f, 1.15f, HorrorLook.Dark, true);
-            Box(new Vector3(0.12f, 2.1f, 1.3f), 0, 20.15f, 1.15f, HorrorLook.Dark, true);
-            Box(new Vector3(1.7f, 2.1f, 0.12f), 0, 19.35f, 0.52f, HorrorLook.Dark, true);
-            Box(new Vector3(1.7f, 0.1f, 1.3f), 2.05f, 19.35f, 1.15f, HorrorLook.Dark, false);
+            Shelf(20.5f, 21.5f);
+            Bench(6.3f, 7.6f);
+            Console(11.15f, 1.2f);
+            Bed(16.7f, 5.4f);
+            Tub(15.4f, 13.5f);
+            Sink(13.3f, 14.35f);
+            Toilet(16.6f, 8.55f);
+            Fridge(14.7f, 17.7f);
+            Table(9.3f, 21.2f);
+            Counter(4.55f, 18.2f);
+            TableAt(-1.4f, 36f, -3f);
+            Crate(-6.2f, 31f, -3f);
+            Crate(5.4f, 39f, -3f);
+            Wardrobe(19.35f, 1.15f);
+            Post(2.35f, -1.55f);
+            Post(5.65f, -1.55f);
+            Bench(4.7f, -0.35f);
             Box(new Vector3(0.8f, 0.42f, 0.8f), 0, 23.2f, 43.85f, HorrorLook.Wood, true);
             Box(new Vector3(0.12f, 1.35f, 0.12f), 0, 22.3f, 44.28f, HorrorLook.Wood, true);
             Box(new Vector3(0.34f, 0.2f, 0.26f), 0, 21.5f, 42.5f, HorrorLook.Dark, true);
@@ -118,6 +121,12 @@ namespace Figura
             glassPickup.kind = "glass";
             Window(new Vector3(16.4f, 1.5f, 0.12f), Vector3.forward, 0.85f, 1.05f);
             Window(new Vector3(21.86f, 1.5f, 20f), Vector3.left, 0.7f, 0.9f);
+            Window(new Vector3(8.8f, 1.55f, 25.88f), Vector3.back, 0.85f, 0.95f);
+            Mirror(new Vector3(0.14f, 1.4f, 8.6f), Vector3.right, 0.46f, 0.7f);
+            Mirror(new Vector3(20.84f, 1.45f, 4.7f), Vector3.left, 0.42f, 0.7f);
+            Window(new Vector3(8.8f, 1.55f, 26.28f), Vector3.forward, 0.85f, 0.95f);
+            Mirror(new Vector3(13.3f, 1.5f, 14.9f), Vector3.back, 0.42f, 0.55f);
+            Exterior();
             Carpet(4f, 6.2f, 3.4f, 4.2f);
             Carpet(10f, 8f, 1.6f, 6.4f);
             Carpet(16.6f, 4.2f, 3.4f, 2.5f);
@@ -362,7 +371,7 @@ namespace Figura
             Part(frame.transform, PrimitiveType.Cube, new Vector3(-w * 0.5f + t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
             Part(frame.transform, PrimitiveType.Cube, new Vector3(w * 0.5f - t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
             Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(0.03f, h, 0.03f), Vector3.zero, HorrorLook.Dark);
-            var pane = Part(frame.transform, PrimitiveType.Quad, new Vector3(0f, 0f, -0.01f), new Vector3(w - t * 2f, h - t * 2f, 1f), Vector3.zero, HorrorLook.Glass);
+            var pane = Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(w - t * 2f, h - t * 2f, 0.02f), Vector3.zero, HorrorLook.Glass);
             pane.name = "pane";
             return frame;
         }
@@ -433,6 +442,143 @@ namespace Figura
             go.GetComponent<Renderer>().sharedMaterial = mat;
             Object.DestroyImmediate(go.GetComponent<Collider>());
             return go;
+        }
+
+        static void Shelf(float x, float z)
+        {
+            Box(new Vector3(1.15f, 0.08f, 0.42f), 0.64f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.08f, 0.72f, 0.42f), 0f, x - 0.52f, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.08f, 0.72f, 0.42f), 0f, x + 0.52f, z, HorrorLook.Wood, true);
+            Box(new Vector3(1.15f, 0.05f, 0.4f), 0.28f, x, z, HorrorLook.Dark, false);
+        }
+
+        static void Bench(float x, float z)
+        {
+            Box(new Vector3(1.05f, 0.08f, 0.4f), 0.42f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.08f, 0.42f, 0.08f), 0f, x - 0.42f, z - 0.14f, HorrorLook.Dark, false);
+            Box(new Vector3(0.08f, 0.42f, 0.08f), 0f, x + 0.42f, z - 0.14f, HorrorLook.Dark, false);
+            Box(new Vector3(0.08f, 0.42f, 0.08f), 0f, x - 0.42f, z + 0.14f, HorrorLook.Dark, false);
+            Box(new Vector3(0.08f, 0.42f, 0.08f), 0f, x + 0.42f, z + 0.14f, HorrorLook.Dark, false);
+        }
+
+        static void Console(float x, float z)
+        {
+            Box(new Vector3(0.72f, 0.06f, 0.34f), 0.74f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.06f, 0.74f, 0.34f), 0f, x - 0.32f, z, HorrorLook.Dark, true);
+            Box(new Vector3(0.06f, 0.74f, 0.34f), 0f, x + 0.32f, z, HorrorLook.Dark, true);
+        }
+
+        static void Bed(float x, float z)
+        {
+            Box(new Vector3(1.45f, 0.1f, 2f), 0.28f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(1.3f, 0.16f, 1.8f), 0.38f, x, z, HorrorLook.Fabric, false);
+            Box(new Vector3(0.42f, 0.1f, 0.28f), 0.54f, x - 0.28f, z - 0.65f, HorrorLook.Fabric, false);
+            Box(new Vector3(1.45f, 0.65f, 0.08f), 0.38f, x, z - 0.96f, HorrorLook.Dark, true);
+        }
+
+        static void Tub(float x, float z)
+        {
+            Box(new Vector3(1.45f, 0.4f, 0.68f), 0f, x, z, HorrorLook.Tile, true);
+            Box(new Vector3(1.15f, 0.06f, 0.4f), 0.4f, x, z, HorrorLook.Dark, false);
+        }
+
+        static void Sink(float x, float z)
+        {
+            Box(new Vector3(0.52f, 0.72f, 0.38f), 0f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.34f, 0.05f, 0.24f), 0.72f, x, z, HorrorLook.Tile, false);
+            Box(new Vector3(0.04f, 0.14f, 0.04f), 0.77f, x, z - 0.08f, HorrorLook.Metal, false);
+        }
+
+        static void Toilet(float x, float z)
+        {
+            Box(new Vector3(0.4f, 0.36f, 0.48f), 0f, x, z, HorrorLook.Tile, true);
+            Box(new Vector3(0.36f, 0.08f, 0.36f), 0.36f, x, z, HorrorLook.Tile, false);
+            Box(new Vector3(0.38f, 0.42f, 0.08f), 0.36f, x, z - 0.2f, HorrorLook.Tile, true);
+        }
+
+        static void Fridge(float x, float z)
+        {
+            Box(new Vector3(0.62f, 1.65f, 0.58f), 0f, x, z, HorrorLook.Metal, true);
+            Box(new Vector3(0.46f, 0.03f, 0.02f), 1.05f, x, z - 0.3f, HorrorLook.Dark, false);
+        }
+
+        static void Table(float x, float z)
+        {
+            Box(new Vector3(1.35f, 0.08f, 0.75f), 0.68f, x, z, HorrorLook.Wood, true);
+            Leg(x - 0.55f, z - 0.28f, 0.68f);
+            Leg(x + 0.55f, z - 0.28f, 0.68f);
+            Leg(x - 0.55f, z + 0.28f, 0.68f);
+            Leg(x + 0.55f, z + 0.28f, 0.68f);
+            Chair(x, z - 0.62f);
+            Chair(x, z + 0.62f);
+        }
+
+        static void TableAt(float x, float z, float y)
+        {
+            Box(new Vector3(1.2f, 0.08f, 0.7f), y + 0.62f, x, z, HorrorLook.Wood, true);
+            Leg(x - 0.5f, z - 0.26f, 0.62f, y);
+            Leg(x + 0.5f, z - 0.26f, 0.62f, y);
+            Leg(x - 0.5f, z + 0.26f, 0.62f, y);
+            Leg(x + 0.5f, z + 0.26f, 0.62f, y);
+        }
+
+        static void Counter(float x, float z)
+        {
+            Box(new Vector3(0.5f, 0.86f, 1.5f), 0f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.46f, 0.04f, 1.4f), 0.86f, x, z, HorrorLook.Dark, false);
+        }
+
+        static void Crate(float x, float z, float y)
+        {
+            Box(new Vector3(0.55f, 0.42f, 0.55f), y, x, z, HorrorLook.Wood, true);
+        }
+
+        static void Wardrobe(float x, float z)
+        {
+            Box(new Vector3(1.55f, 1.85f, 0.5f), 0f, x, z, HorrorLook.Wood, true);
+            Box(new Vector3(0.02f, 1.6f, 0.02f), 0.12f, x, z - 0.26f, HorrorLook.Dark, false);
+        }
+
+        static void Post(float x, float z)
+        {
+            Box(new Vector3(0.14f, 2.45f, 0.14f), 0f, x, z, HorrorLook.Wood, true);
+        }
+
+        static void Leg(float x, float z, float h, float y = 0f)
+        {
+            Box(new Vector3(0.07f, h, 0.07f), y, x, z, HorrorLook.Dark, false);
+        }
+
+        static void Chair(float x, float z)
+        {
+            Box(new Vector3(0.36f, 0.06f, 0.36f), 0.42f, x, z, HorrorLook.Wood, false);
+            Box(new Vector3(0.36f, 0.38f, 0.05f), 0.48f, x, z, HorrorLook.Dark, false);
+        }
+
+        static void Mirror(Vector3 pos, Vector3 face, float w, float h)
+        {
+            var frame = new GameObject("mirror");
+            frame.transform.SetParent(root, false);
+            frame.transform.position = pos;
+            frame.transform.rotation = Quaternion.LookRotation(face);
+            float t = 0.04f;
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, h * 0.5f, 0f), new Vector3(w + t, t, 0.04f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, -h * 0.5f, 0f), new Vector3(w + t, t, 0.04f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(-w * 0.5f, 0f, 0f), new Vector3(t, h, 0.04f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(w * 0.5f, 0f, 0f), new Vector3(t, h, 0.04f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, Vector3.zero, new Vector3(w, h, 0.015f), Vector3.zero, HorrorLook.Glass);
+        }
+
+        static void Exterior()
+        {
+            Box(new Vector3(23.4f, 0.16f, 29.4f), 2.74f, 11f, 12.1f, HorrorLook.Dark, false);
+            Box(new Vector3(0.6f, 1.5f, 0.6f), 2.9f, 18.4f, 23.6f, HorrorLook.Concrete, false);
+            Box(new Vector3(0.85f, 2.5f, 0.1f), 0f, 7.5f, 26.22f, HorrorLook.Boards, false);
+            Box(new Vector3(1.1f, 2.5f, 0.1f), 0f, 10f, 26.22f, HorrorLook.Boards, false);
+            Box(new Vector3(1.5f, 2.5f, 0.1f), 0f, 15.15f, 26.22f, HorrorLook.Boards, false);
+            Box(new Vector3(0.12f, 2.4f, 0.14f), 0f, 10.85f, 26.16f, HorrorLook.Dark, false);
+            Box(new Vector3(0.12f, 2.4f, 0.14f), 0f, 14.15f, 26.16f, HorrorLook.Dark, false);
+            Box(new Vector3(3.5f, 0.14f, 0.14f), 2.28f, 12.5f, 26.16f, HorrorLook.Dark, false);
         }
 
         static void Tree(float x, float z, Mesh cone)

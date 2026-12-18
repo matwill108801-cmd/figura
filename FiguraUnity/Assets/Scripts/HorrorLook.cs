@@ -20,6 +20,8 @@ namespace Figura
         public static Material Shard;
         public static Material Glass;
         public static Material Carpet;
+        public static Material Boards;
+        public static Material Fabric;
         public static Material Unlit;
         public static Material Emissive;
 
@@ -55,6 +57,8 @@ namespace Figura
             Glass = Make(lit, new Color(0.05f, 0.07f, 0.08f), new Color(0.015f, 0.02f, 0.025f), 0.82f, 53, "glass");
             Glass.SetFloat("_Metallic", 0.04f);
             Carpet = Make(lit, new Color(0.16f, 0.04f, 0.035f), new Color(0.04f, 0.015f, 0.012f), 0.06f, 61, "rug");
+            Boards = Make(lit, new Color(0.16f, 0.08f, 0.04f), new Color(0.05f, 0.025f, 0.012f), 0.22f, 67, "boards");
+            Fabric = Make(lit, new Color(0.1f, 0.07f, 0.06f), new Color(0.03f, 0.02f, 0.018f), 0.08f, 71, "blotch");
             Key = Glow(new Color(0.78f, 0.58f, 0.24f), new Color(0.4f, 0.24f, 0.06f));
             Shard = Glow(new Color(0.78f, 0.88f, 0.92f), new Color(0.2f, 0.36f, 0.42f));
             Unlit = new Material(unlit);
@@ -68,6 +72,7 @@ namespace Figura
             switch (name)
             {
                 case "wood": return Wood;
+                case "plank": return Boards;
                 case "concrete": return Concrete;
                 case "tile": return Tile;
                 case "dirt": return Dirt;
@@ -131,6 +136,12 @@ namespace Figura
                     else if (style == "glass")
                     {
                         mix = 0.25f + Mathf.Sin(x * 0.08f + y * 0.02f) * 0.08f;
+                    }
+                    else if (style == "boards")
+                    {
+                        bool seam = x % 18 < 2;
+                        float grain = Mathf.PerlinNoise(y * 0.05f + seed, x * 0.008f);
+                        mix = seam ? 0.06f : 0.42f + grain * 0.4f;
                     }
                     else if (style == "rug")
                     {
