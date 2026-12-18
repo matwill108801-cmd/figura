@@ -145,8 +145,7 @@ namespace Figura
             refs.Bed = Point(new Vector3(16.2f, 2.25f, 4.2f), new Color(1f, 0.55f, 0.4f), 220f, 5.2f);
             Point(new Vector3(15.2f, 2.25f, 12f), new Color(0.45f, 0.58f, 0.48f), 240f, 5.2f);
             refs.Kitchen = Point(new Vector3(10f, 2.3f, 20.5f), new Color(1f, 0.76f, 0.54f), 420f, 7f);
-            Point(new Vector3(5.55f, 1.35f, 23.4f), new Color(1f, 0.68f, 0.46f), 260f, 4.8f);
-            Point(new Vector3(5.55f, -0.4f, 22.6f), new Color(1f, 0.62f, 0.42f), 180f, 4f);
+            Point(new Vector3(5.55f, 2.56f, 23.4f), new Color(1f, 0.68f, 0.46f), 480f, 6.5f);
             refs.Basement = Point(new Vector3(0.2f, -1.1f, 34f), new Color(0.55f, 0.08f, 0.07f), 280f, 8f);
             Point(new Vector3(12.6f, 2.2f, 31f), new Color(0.35f, 0.4f, 0.3f), 140f, 6f);
             Point(new Vector3(23.2f, 2f, 43.4f), new Color(0.42f, 0.46f, 0.32f), 180f, 5.2f);
