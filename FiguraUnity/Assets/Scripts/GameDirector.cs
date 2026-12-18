@@ -56,6 +56,8 @@ namespace Figura
         Text playLabel;
         RectTransform playRect;
         RectTransform settingsRect;
+        GameObject homeButton;
+        GameObject quitButton;
         Text prologueText;
         Text prologueNext;
         Text endingKicker;
@@ -337,9 +339,15 @@ namespace Figura
             figure.PoseBack(new Vector3(4.45f, 0f, 2.22f), new Vector3(4.45f, 0f, 8f));
             menuKicker.gameObject.SetActive(false);
             menuLead.gameObject.SetActive(false);
-            PlaceText(menuTitle.rectTransform, new Vector2(56f, 150f), new Vector2(420f, 100f), TextAnchor.MiddleLeft);
-            PlaceButton(playRect, new Vector2(56f, 30f), new Vector2(360f, 72f));
-            PlaceButton(settingsRect, new Vector2(56f, -62f), new Vector2(360f, 72f));
+            PlaceText(menuTitle.rectTransform, new Vector2(56f, 210f), new Vector2(420f, 100f), TextAnchor.MiddleLeft);
+            PlaceButton(playRect, new Vector2(56f, 100f), new Vector2(360f, 72f));
+            PlaceButton(settingsRect, new Vector2(56f, 8f), new Vector2(360f, 72f));
+            if (homeButton != null) homeButton.SetActive(false);
+            if (quitButton != null)
+            {
+                quitButton.SetActive(true);
+                PlaceButton(quitButton.GetComponent<RectTransform>(), new Vector2(56f, -84f), new Vector2(360f, 72f));
+            }
         }
 
         void LayoutPause()
@@ -350,11 +358,17 @@ namespace Figura
             if (titleCast != null) titleCast.enabled = false;
             menuKicker.gameObject.SetActive(true);
             menuLead.gameObject.SetActive(true);
-            PlaceText(menuKicker.rectTransform, new Vector2(0f, 180f), new Vector2(900f, 60f), TextAnchor.MiddleCenter);
-            PlaceText(menuTitle.rectTransform, new Vector2(0f, 100f), new Vector2(900f, 90f), TextAnchor.MiddleCenter);
-            PlaceText(menuLead.rectTransform, new Vector2(0f, 20f), new Vector2(760f, 80f), TextAnchor.MiddleCenter);
-            PlaceButton(playRect, new Vector2(0f, -80f), new Vector2(280f, 56f));
-            PlaceButton(settingsRect, new Vector2(0f, -152f), new Vector2(280f, 56f));
+            PlaceText(menuKicker.rectTransform, new Vector2(0f, 210f), new Vector2(900f, 60f), TextAnchor.MiddleCenter);
+            PlaceText(menuTitle.rectTransform, new Vector2(0f, 130f), new Vector2(900f, 90f), TextAnchor.MiddleCenter);
+            PlaceText(menuLead.rectTransform, new Vector2(0f, 50f), new Vector2(760f, 80f), TextAnchor.MiddleCenter);
+            PlaceButton(playRect, new Vector2(0f, -40f), new Vector2(280f, 56f));
+            PlaceButton(settingsRect, new Vector2(0f, -108f), new Vector2(280f, 56f));
+            if (quitButton != null) quitButton.SetActive(false);
+            if (homeButton != null)
+            {
+                homeButton.SetActive(true);
+                PlaceButton(homeButton.GetComponent<RectTransform>(), new Vector2(0f, -176f), new Vector2(280f, 56f));
+            }
         }
 
         static void PlaceText(RectTransform rect, Vector2 pos, Vector2 size, TextAnchor align)
@@ -416,6 +430,23 @@ namespace Figura
                 return;
             }
             Begin();
+        }
+
+        void ToMainMenu()
+        {
+            playing = false;
+            started = false;
+            won = false;
+            player.Control = false;
+            scareLeft = 0f;
+            if (scareRoot != null) scareRoot.SetActive(false);
+            ResetGame();
+            ShowMenu(false);
+        }
+
+        void QuitGame()
+        {
+            Application.Quit();
         }
 
         void StartCutscene()
@@ -692,6 +723,9 @@ namespace Figura
             playRect = play.GetComponent<RectTransform>();
             var settingsButton = Button(menu.transform, "Настройки", new Vector2(0f, -152f), OpenSettings);
             settingsRect = settingsButton.GetComponent<RectTransform>();
+            homeButton = Button(menu.transform, "В главное меню", new Vector2(0f, -224f), ToMainMenu);
+            homeButton.SetActive(false);
+            quitButton = Button(menu.transform, "Выйти", new Vector2(56f, -154f), QuitGame);
 
             settings = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
             Label(settings.transform, "настройки", 18, new Vector2(0f, 140f), new Color(0.55f, 0.45f, 0.4f));
