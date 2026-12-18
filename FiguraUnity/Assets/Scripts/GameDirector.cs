@@ -25,6 +25,8 @@ namespace Figura
         bool hasLever;
         bool hasChain;
         bool hasShard;
+        bool hasHammer;
+        bool glassBroken;
         bool won;
         bool playing;
         bool started;
@@ -197,9 +199,11 @@ namespace Figura
                 else if (item.kind == "lever") prompt.text = "E — взять рычаг";
                 else if (item.kind == "chain") prompt.text = "E — взять ключ от цепи";
                 else if (item.kind == "shard") prompt.text = "E — взять осколок";
+                else if (item.kind == "hammer") prompt.text = "E — взять молоток";
+                else if (item.kind == "glass") prompt.text = hasHammer ? "E — разбить стекло" : "Нужен молоток из подвала";
                 else if (item.kind == "battery") prompt.text = "E — батарейка";
             }
-            else if (note.text != "Подвал открылся." && note.text != "Цепь снята." && note.text != "Где-то открылась дверь." && note.text != "Холодное стекло. Смотри на неё и ударь.")
+            else if (note.text != "Подвал открылся." && note.text != "Цепь снята." && note.text != "Где-то открылась дверь." && note.text != "Холодное стекло. Смотри на неё и ударь." && note.text != "Молоток тяжёлый. Стекло в ванной." && note.text != "Стекло осыпалось. Осколок на полу.")
             {
                 note.text = "";
             }
@@ -212,7 +216,8 @@ namespace Figura
             }
 
             var keys = Keyboard.current;
-            if (keys != null && keys.eKey.wasPressedThisFrame && item != null && item.kind != "note") Take(item);
+            if (keys != null && keys.eKey.wasPressedThisFrame && item != null && item.kind != "note" && item.kind != "glass") Take(item);
+            if (keys != null && keys.eKey.wasPressedThisFrame && item != null && item.kind == "glass" && hasHammer && !glassBroken) BreakGlass(item);
         }
 
         Pickup LookPickup()
@@ -240,6 +245,11 @@ namespace Figura
                 house.WoodsGate.SetActive(false);
                 note.text = "Цепь снята.";
             }
+            else if (item.kind == "hammer")
+            {
+                hasHammer = true;
+                note.text = "Молоток тяжёлый. Стекло в ванной.";
+            }
             else if (item.kind == "shard")
             {
                 hasShard = true;
@@ -253,13 +263,28 @@ namespace Figura
             item.gameObject.SetActive(false);
         }
 
+        void BreakGlass(Pickup item)
+        {
+            glassBroken = true;
+            var pane = item.transform.Find("pane");
+            if (pane != null) pane.gameObject.SetActive(false);
+            if (house.Shard != null) house.Shard.SetActive(true);
+            note.text = "Стекло осыпалось. Осколок на полу.";
+        }
+
         void UpdateHud()
         {
             if (hasKey) objective.text = "Парадная открыта. Уходи.";
             else if (!hasLever) objective.text = "Рычаг от подвала лежит в кладовой.";
             else if (!hasChain) objective.text = "В подвале ключ от цепи. Чаща за кухней.";
             else objective.text = "Цепь снята. Ключ от двери лежит в чаще.";
-            if (hasShard && !hasKey) objective.text += " Осколок при тебе: смотри и бей.";
+            if (!hasShard)
+            {
+                if (!hasHammer) objective.text += " Молоток для стекла — в подвале.";
+                else if (!glassBroken) objective.text += " Разбей стекло в ванной.";
+                else objective.text += " Подними осколок.";
+            }
+            else if (!hasKey) objective.text += " Осколок при тебе: смотри и бей.";
 
             int bars = Mathf.RoundToInt(player.Battery / 100f * 8f);
             battery.text = "фонарик " + new string('█', bars) + new string('░', 8 - bars);
@@ -711,7 +736,7 @@ namespace Figura
 
         void ResetGame()
         {
-            hasKey = hasLever = hasChain = hasShard = false;
+            hasKey = hasLever = hasChain = hasShard = hasHammer = glassBroken = false;
             won = false;
             doorAngle = 0f;
             house.Door.localRotation = Quaternion.identity;
@@ -723,6 +748,12 @@ namespace Figura
             figure.ResetStalker();
             foreach (var pickup in Object.FindObjectsByType<Pickup>(FindObjectsSortMode.None))
                 pickup.gameObject.SetActive(true);
+            if (house.Shard != null) house.Shard.SetActive(false);
+            if (house.BathGlass != null)
+            {
+                var pane = house.BathGlass.transform.Find("pane");
+                if (pane != null) pane.gameObject.SetActive(true);
+            }
             note.text = "";
         }
 

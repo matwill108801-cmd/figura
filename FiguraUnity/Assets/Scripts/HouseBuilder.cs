@@ -15,6 +15,8 @@ namespace Figura
         public Light Basement;
         public Light Bed;
         public Renderer Tv;
+        public GameObject Shard;
+        public GameObject BathGlass;
     }
 
     public static class HouseBuilder
@@ -54,12 +56,13 @@ namespace Figura
             const float z0 = 21f, z1 = 26.05f, drop = 3f;
             const int count = 8;
             float depth = (z1 - z0) / count;
-            float width = 6.75f - 4.35f;
+            const float stairX0 = 4.02f, stairX1 = 6.94f;
+            float width = stairX1 - stairX0;
             for (int i = 0; i < count; i++)
             {
                 float yTop = -drop * ((i + 1) / (float)count);
                 float height = yTop + 3.08f;
-                var step = Box(new Vector3(width, height, depth * 0.98f), -3.08f, (4.35f + 6.75f) / 2f, z0 + (i + 0.5f) * depth, HorrorLook.Concrete, true);
+                var step = Box(new Vector3(width, height, depth * 1.06f), -3.08f, (stairX0 + stairX1) * 0.5f, z0 + (i + 0.5f) * depth, HorrorLook.Concrete, true);
                 step.name = "step";
             }
 
@@ -108,7 +111,11 @@ namespace Figura
             Window(new Vector3(0.12f, 1.55f, 6.4f), Vector3.right, 0.72f, 0.95f);
             Window(new Vector3(20.86f, 1.55f, 3.4f), Vector3.left, 0.9f, 1.1f);
             Window(new Vector3(15.86f, 1.55f, 23.2f), Vector3.left, 0.8f, 0.95f);
-            Window(new Vector3(17.86f, 1.5f, 12.2f), Vector3.left, 0.7f, 0.95f);
+            refs.BathGlass = Window(new Vector3(17.86f, 1.5f, 12.2f), Vector3.left, 0.7f, 0.95f);
+            var glassBox = refs.BathGlass.AddComponent<BoxCollider>();
+            glassBox.size = new Vector3(0.7f, 0.95f, 0.12f);
+            var glassPickup = refs.BathGlass.AddComponent<Pickup>();
+            glassPickup.kind = "glass";
             Window(new Vector3(16.4f, 1.5f, 0.12f), Vector3.forward, 0.85f, 1.05f);
             Window(new Vector3(21.86f, 1.5f, 20f), Vector3.left, 0.7f, 0.9f);
             Carpet(4f, 6.2f, 3.4f, 4.2f);
@@ -119,17 +126,23 @@ namespace Figura
             Note(new Vector3(0.16f, 1.25f, 5.2f), Vector3.right, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.");
             Note(new Vector3(15.82f, 1.25f, 17.55f), Vector3.left, "Рычаг от подвала лежит в кладовой. Без него вниз не спуститься.");
             Note(new Vector3(16.4f, 1.25f, 7.82f), Vector3.back, "В шкафу темно. Так и должно быть.");
-            Note(new Vector3(14.4f, 1.25f, 14.82f), Vector3.back, "Осколок на полу. Смотри на неё и ударь, пока не отвернулась.");
+            Note(new Vector3(14.4f, 1.25f, 14.82f), Vector3.back, "Молоток в подвале. Разбей им стекло в ванной — осколок останется на полу.");
+            Note(new Vector3(20.82f, 1.25f, 4.2f), Vector3.left, "Она умерла у этого зеркала. Дом оставил её, а зеркало — нет.");
+            Note(new Vector3(8.18f, 1.25f, 11.2f), Vector3.right, "Долгий взгляд зовёт её ближе. Отведёшь глаза — и в углу снова пусто.");
+            Note(new Vector3(4.18f, 1.25f, 19.2f), Vector3.right, "Соседи слышали её шаги ещё год после того, как дом заперли.");
+            Note(new Vector3(6.7f, -1.75f, 26.2f), Vector3.forward, "Хозяин заколотил подвал в ночь, когда она перестала отзываться на имя.");
             Note(new Vector3(-7.82f, -1.75f, 34f), Vector3.right, "На столе ключ от цепи. Парадный ключ выброшен в чащу.");
             Note(new Vector3(14.7f, 1.25f, 25.78f), Vector3.back, "Чаща за этой дверью. Цепь снять нечем — ключ в подвале.");
             Note(new Vector3(22.3f, 1.25f, 44.12f), Vector3.back, "Парадный ключ на пне. Дальше дороги нет.");
 
             Prop("lever", new Vector3(20.5f, 0.8f, 21.5f));
-            Prop("shard", new Vector3(16.85f, 0.04f, 12.15f));
+            refs.Shard = Prop("shard", new Vector3(16.85f, 0.04f, 12.15f));
+            refs.Shard.SetActive(false);
             Prop("battery", new Vector3(6.2f, 0.02f, 17.6f));
             Prop("battery", new Vector3(3.2f, -2.98f, 38.2f));
             Prop("battery", new Vector3(15.2f, 0.02f, 36.4f));
-            Prop("chain", new Vector3(-1.4f, -2.36f, 35.62f));
+            Prop("hammer", new Vector3(-6.05f, -2.4f, 31.15f));
+            Prop("chain", new Vector3(-1.05f, -2.26f, 36.15f));
             Prop("key", new Vector3(23.2f, 0.42f, 43.32f));
 
             var doorPivot = new GameObject("DoorPivot");
@@ -337,7 +350,7 @@ namespace Figura
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
-        static void Window(Vector3 pos, Vector3 face, float w, float h)
+        static GameObject Window(Vector3 pos, Vector3 face, float w, float h)
         {
             var frame = new GameObject("window");
             frame.transform.SetParent(root, false);
@@ -349,10 +362,12 @@ namespace Figura
             Part(frame.transform, PrimitiveType.Cube, new Vector3(-w * 0.5f + t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
             Part(frame.transform, PrimitiveType.Cube, new Vector3(w * 0.5f - t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
             Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(0.03f, h, 0.03f), Vector3.zero, HorrorLook.Dark);
-            Part(frame.transform, PrimitiveType.Quad, new Vector3(0f, 0f, -0.01f), new Vector3(w - t * 2f, h - t * 2f, 1f), Vector3.zero, HorrorLook.Glass);
+            var pane = Part(frame.transform, PrimitiveType.Quad, new Vector3(0f, 0f, -0.01f), new Vector3(w - t * 2f, h - t * 2f, 1f), Vector3.zero, HorrorLook.Glass);
+            pane.name = "pane";
+            return frame;
         }
 
-        static void Prop(string kind, Vector3 pos)
+        static GameObject Prop(string kind, Vector3 pos)
         {
             var go = new GameObject(kind);
             go.transform.SetParent(root, false);
@@ -366,7 +381,15 @@ namespace Figura
             else if (kind == "key") Key(go.transform, HorrorLook.Key, 1f);
             else if (kind == "chain") Key(go.transform, HorrorLook.Metal, 0.82f);
             else if (kind == "shard") Shard(go.transform);
+            else if (kind == "hammer") Hammer(go.transform);
             else Battery(go.transform);
+            return go;
+        }
+
+        static void Hammer(Transform parent)
+        {
+            Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.03f, 0f), new Vector3(0.24f, 0.035f, 0.035f), new Vector3(0f, 0f, 8f), HorrorLook.Wood);
+            Part(parent, PrimitiveType.Cube, new Vector3(0.1f, 0.055f, 0f), new Vector3(0.055f, 0.08f, 0.05f), Vector3.zero, HorrorLook.Metal);
         }
 
         static void Lever(Transform parent)
@@ -400,7 +423,7 @@ namespace Figura
             Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.172f, 0f), new Vector3(0.012f, 0.02f, 0.012f), Vector3.zero, HorrorLook.Metal);
         }
 
-        static void Part(Transform parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Vector3 euler, Material mat)
+        static GameObject Part(Transform parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Vector3 euler, Material mat)
         {
             var go = GameObject.CreatePrimitive(type);
             go.transform.SetParent(parent, false);
@@ -409,18 +432,19 @@ namespace Figura
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = mat;
             Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
         }
 
         static void Tree(float x, float z, Mesh cone)
         {
             var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             trunk.transform.SetParent(root, false);
-            trunk.transform.position = new Vector3(x, 0.9f, z);
-            trunk.transform.localScale = new Vector3(0.35f, 0.9f, 0.35f);
+            trunk.transform.position = new Vector3(x, 1.2f, z);
+            trunk.transform.localScale = new Vector3(0.32f, 1.2f, 0.32f);
             trunk.GetComponent<Renderer>().sharedMaterial = HorrorLook.Dark;
             var top = new GameObject("crown");
             top.transform.SetParent(root, false);
-            top.transform.position = new Vector3(x, 2.4f, z);
+            top.transform.position = new Vector3(x, 2.05f, z);
             top.transform.localScale = new Vector3(1.6f, 2.2f, 1.6f);
             var filter = top.AddComponent<MeshFilter>();
             filter.sharedMesh = cone;
