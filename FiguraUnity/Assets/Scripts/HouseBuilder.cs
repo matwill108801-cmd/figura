@@ -27,25 +27,25 @@ namespace Figura
             root = house.transform;
             var refs = new HouseRefs();
 
-            Room("Крыльцо", 2, -2, 4, 4, 0, "wood", "plaster", 2.7f, false, "n", null, null, null);
-            Room("Прихожая", 0, 2, 8, 8, 0, "wood", "plaster", 2.7f, true, "e",
+            Room("Крыльцо", 2, -2, 4, 4, 0, "wood", "wood", 2.7f, false, "n", null, null, null);
+            Room("Прихожая", 0, 2, 8, 8, 0, "wood", "wood", 2.7f, true, "e",
                 new[] { MakeGap("s", 3, 5), MakeGap("e", 4, 7) }, null, null);
-            Room("Коридор", 8, 0, 4, 16, 0, "wood", "plaster", 2.7f, true, "n",
+            Room("Коридор", 8, 0, 4, 16, 0, "wood", "wood", 2.7f, true, "n",
                 new[] { MakeGap("w", 4, 7), MakeGap("e", 2, 4.5f), MakeGap("e", 9.2f, 11.6f), MakeGap("n", 8.7f, 11.3f) }, null, null);
-            Room("Спальня", 12, 0, 9, 8, 0, "wood", "plaster", 2.7f, true, "w",
+            Room("Спальня", 12, 0, 9, 8, 0, "wood", "wood", 2.7f, true, "w",
                 new[] { MakeGap("w", 2, 4.5f) }, null, null);
-            Room("Ванная", 12, 8, 6, 7, 0, "tile", "tile", 2.7f, true, "ws",
+            Room("Ванная", 12, 8, 6, 7, 0, "wood", "wood", 2.7f, true, "ws",
                 new[] { MakeGap("w", 9.2f, 11.6f) }, null, null);
-            Room("Кухня", 4, 16, 12, 10, 0, "wood", "plaster", 2.7f, true, "",
+            Room("Кухня", 4, 16, 12, 10, 0, "wood", "wood", 2.7f, true, "",
                 new[] { MakeGap("s", 8.7f, 11.3f), MakeGap("e", 18.2f, 20.8f), MakeGap("n", 4.2f, 6.9f), MakeGap("n", 11, 14) },
                 new[] { new RectR(4.05f, 21, 3.05f, 5.25f) }, null);
-            Room("Кладовая", 16, 17.4f, 6, 5.4f, 0, "wood", "plaster", 2.7f, true, "w", null, null, null);
+            Room("Кладовая", 16, 17.4f, 6, 5.4f, 0, "wood", "wood", 2.7f, true, "w", null, null, null);
             Room("Подвал", -8, 26.02f, 16, 16, -3, "concrete", "concrete", 2.5f, true, "s", null, null,
                 new[] { new RectR(4.15f, 26.02f, 2.8f, 1.4f) }, 2.45f);
             Room("Чаща", 10, 26, 24, 24, 0, "dirt", "thicket", 4.4f, false, "s", null, null, null);
 
             Wall(4, 21, 4, 26, -3, "concrete", 2.98f, true);
-            Wall(4.2f, 26, 6.9f, 26, 0, "plaster", 2.7f, false);
+            Wall(4.2f, 26, 6.9f, 26, 0, "wood", 2.7f, true);
             Wall(6.95f, 21, 6.95f, 26.02f, -3, "concrete", 3.02f, true);
             Wall(-8, 26, 4.15f, 26, -3, "concrete", 2.5f, true);
             Wall(6.95f, 26, 8, 26, -3, "concrete", 2.5f, true);
@@ -66,11 +66,13 @@ namespace Figura
             refs.Hatch = new GameObject("Hatch");
             refs.Hatch.transform.SetParent(root, false);
             refs.Hatch.transform.position = new Vector3(5.55f, 0f, 21.02f);
-            Plank(refs.Hatch.transform, 0.32f);
-            Plank(refs.Hatch.transform, 0.68f);
+            Plank(refs.Hatch.transform, 0.32f, 3.15f);
+            Plank(refs.Hatch.transform, 0.68f, 3.15f);
             var hatchBox = refs.Hatch.AddComponent<BoxCollider>();
             hatchBox.center = new Vector3(0f, 0.5f, 0f);
-            hatchBox.size = new Vector3(2.4f, 1.05f, 0.28f);
+            hatchBox.size = new Vector3(3.2f, 1.05f, 0.36f);
+            Wall(4.14f, 21f, 4.14f, 25.95f, 0f, "wood", 1.12f, true);
+            Wall(7.02f, 21f, 7.02f, 25.95f, 0f, "wood", 1.12f, true);
 
             refs.WoodsGate = new GameObject("WoodsGate");
             refs.WoodsGate.transform.SetParent(root, false);
@@ -103,7 +105,16 @@ namespace Figura
             Box(new Vector3(0.3f, 0.18f, 0.24f), 0, 24.5f, 45.1f, HorrorLook.Dark, true);
 
             refs.Tv = Quad(new Vector3(14.6f, 1.2f, 0.18f), Vector3.forward, new Vector2(0.55f, 0.4f), HorrorLook.Emissive);
-            Quad(new Vector3(17.78f, 1.45f, 12.2f), Vector3.left, new Vector2(0.8f, 1.1f), HorrorLook.Dark);
+            Window(new Vector3(0.12f, 1.55f, 6.4f), Vector3.right, 0.72f, 0.95f);
+            Window(new Vector3(20.86f, 1.55f, 3.4f), Vector3.left, 0.9f, 1.1f);
+            Window(new Vector3(15.86f, 1.55f, 23.2f), Vector3.left, 0.8f, 0.95f);
+            Window(new Vector3(17.86f, 1.5f, 12.2f), Vector3.left, 0.7f, 0.95f);
+            Window(new Vector3(16.4f, 1.5f, 0.12f), Vector3.forward, 0.85f, 1.05f);
+            Window(new Vector3(21.86f, 1.5f, 20f), Vector3.left, 0.7f, 0.9f);
+            Carpet(4f, 6.2f, 3.4f, 4.2f);
+            Carpet(10f, 8f, 1.6f, 6.4f);
+            Carpet(16.6f, 4.2f, 3.4f, 2.5f);
+            Carpet(10.4f, 19f, 2.2f, 1.6f);
 
             Note(new Vector3(0.16f, 1.25f, 5.2f), Vector3.right, "Не смотри в углы. Если она выйдет — не успеешь моргнуть.");
             Note(new Vector3(15.82f, 1.25f, 17.55f), Vector3.left, "Рычаг от подвала лежит в кладовой. Без него вниз не спуститься.");
@@ -113,13 +124,13 @@ namespace Figura
             Note(new Vector3(14.7f, 1.25f, 25.78f), Vector3.back, "Чаща за этой дверью. Цепь снять нечем — ключ в подвале.");
             Note(new Vector3(22.3f, 1.25f, 44.12f), Vector3.back, "Парадный ключ на пне. Дальше дороги нет.");
 
-            Item("lever", new Vector3(20.5f, 0.8f, 21.5f), new Vector3(0.36f, 0.1f, 0.12f), HorrorLook.Metal);
-            Item("shard", new Vector3(16.85f, 0.06f, 12.15f), new Vector3(0.16f, 0.04f, 0.22f), HorrorLook.Shard);
-            Item("battery", new Vector3(6.2f, 0.16f, 17.6f), new Vector3(0.16f, 0.28f, 0.1f), HorrorLook.Dark);
-            Item("battery", new Vector3(3.2f, -2.84f, 38.2f), new Vector3(0.16f, 0.28f, 0.1f), HorrorLook.Dark);
-            Item("battery", new Vector3(15.2f, 0.16f, 36.4f), new Vector3(0.16f, 0.28f, 0.1f), HorrorLook.Dark);
-            Item("chain", new Vector3(-1.4f, -2.22f, 35.62f), new Vector3(0.22f, 0.08f, 0.16f), HorrorLook.Metal);
-            Item("key", new Vector3(23.2f, 0.48f, 43.32f), new Vector3(0.28f, 0.06f, 0.08f), HorrorLook.Key);
+            Prop("lever", new Vector3(20.5f, 0.8f, 21.5f));
+            Prop("shard", new Vector3(16.85f, 0.04f, 12.15f));
+            Prop("battery", new Vector3(6.2f, 0.02f, 17.6f));
+            Prop("battery", new Vector3(3.2f, -2.98f, 38.2f));
+            Prop("battery", new Vector3(15.2f, 0.02f, 36.4f));
+            Prop("chain", new Vector3(-1.4f, -2.36f, 35.62f));
+            Prop("key", new Vector3(23.2f, 0.42f, 43.32f));
 
             var doorPivot = new GameObject("DoorPivot");
             doorPivot.transform.SetParent(root, false);
@@ -293,18 +304,6 @@ namespace Figura
             pickup.text = text;
         }
 
-        static void Item(string kind, Vector3 pos, Vector3 size, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = kind;
-            go.transform.SetParent(root, false);
-            go.transform.position = pos;
-            go.transform.localScale = size;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            var pickup = go.AddComponent<Pickup>();
-            pickup.kind = kind;
-        }
-
         static Light Point(Vector3 pos, Color color, float lumens, float range)
         {
             var go = new GameObject("lamp");
@@ -317,7 +316,100 @@ namespace Figura
             light.intensity = lumens;
             light.range = range;
             light.shadows = LightShadows.None;
+            var shade = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shade.transform.SetParent(go.transform, false);
+            shade.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            shade.transform.localScale = new Vector3(0.34f, 0.04f, 0.34f);
+            shade.GetComponent<Renderer>().sharedMaterial = HorrorLook.Dark;
+            Object.DestroyImmediate(shade.GetComponent<Collider>());
             return light;
+        }
+
+        static void Carpet(float x, float z, float w, float d)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "carpet";
+            go.transform.SetParent(root, false);
+            go.transform.position = new Vector3(x, 0.035f, z);
+            go.transform.localScale = new Vector3(w, 0.02f, d);
+            var rend = go.GetComponent<Renderer>();
+            rend.sharedMaterial = HorrorLook.Carpet;
+            HorrorLook.Stamp(rend, w, d);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static void Window(Vector3 pos, Vector3 face, float w, float h)
+        {
+            var frame = new GameObject("window");
+            frame.transform.SetParent(root, false);
+            frame.transform.position = pos;
+            frame.transform.rotation = Quaternion.LookRotation(face);
+            float t = 0.05f;
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, h * 0.5f - t * 0.5f, 0f), new Vector3(w, t, 0.045f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, -h * 0.5f + t * 0.5f, 0f), new Vector3(w, t, 0.045f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(-w * 0.5f + t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(w * 0.5f - t * 0.5f, 0f, 0f), new Vector3(t, h, 0.045f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(0.03f, h, 0.03f), Vector3.zero, HorrorLook.Dark);
+            Part(frame.transform, PrimitiveType.Quad, new Vector3(0f, 0f, -0.01f), new Vector3(w - t * 2f, h - t * 2f, 1f), Vector3.zero, HorrorLook.Glass);
+        }
+
+        static void Prop(string kind, Vector3 pos)
+        {
+            var go = new GameObject(kind);
+            go.transform.SetParent(root, false);
+            go.transform.position = pos;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.08f, 0f);
+            box.size = new Vector3(0.36f, 0.28f, 0.36f);
+            var pickup = go.AddComponent<Pickup>();
+            pickup.kind = kind;
+            if (kind == "lever") Lever(go.transform);
+            else if (kind == "key") Key(go.transform, HorrorLook.Key, 1f);
+            else if (kind == "chain") Key(go.transform, HorrorLook.Metal, 0.82f);
+            else if (kind == "shard") Shard(go.transform);
+            else Battery(go.transform);
+        }
+
+        static void Lever(Transform parent)
+        {
+            Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(0.1f, 0.025f, 0.07f), Vector3.zero, HorrorLook.Dark);
+            Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.1f, 0f), new Vector3(0.035f, 0.16f, 0.035f), Vector3.zero, HorrorLook.Metal);
+            Part(parent, PrimitiveType.Cube, new Vector3(0.06f, 0.18f, 0f), new Vector3(0.16f, 0.03f, 0.035f), new Vector3(0f, 0f, -16f), HorrorLook.Wood);
+            Part(parent, PrimitiveType.Sphere, new Vector3(0.14f, 0.2f, 0f), Vector3.one * 0.05f, Vector3.zero, HorrorLook.Dark);
+        }
+
+        static void Key(Transform parent, Material mat, float scale)
+        {
+            parent.localScale = Vector3.one * scale;
+            Part(parent, PrimitiveType.Cube, new Vector3(0.045f, 0.02f, 0f), new Vector3(0.13f, 0.012f, 0.018f), Vector3.zero, mat);
+            Part(parent, PrimitiveType.Cylinder, new Vector3(-0.04f, 0.02f, 0f), new Vector3(0.05f, 0.006f, 0.05f), new Vector3(90f, 0f, 0f), mat);
+            Part(parent, PrimitiveType.Cube, new Vector3(0.095f, 0.012f, 0.014f), new Vector3(0.022f, 0.01f, 0.014f), Vector3.zero, mat);
+            Part(parent, PrimitiveType.Cube, new Vector3(0.075f, 0.012f, -0.012f), new Vector3(0.016f, 0.01f, 0.012f), Vector3.zero, mat);
+        }
+
+        static void Shard(Transform parent)
+        {
+            Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(0.16f, 0.012f, 0.055f), new Vector3(0f, 28f, 7f), HorrorLook.Glass);
+            Part(parent, PrimitiveType.Cube, new Vector3(0.05f, 0.028f, 0.02f), new Vector3(0.09f, 0.01f, 0.032f), new Vector3(8f, -18f, -5f), HorrorLook.Shard);
+            Part(parent, PrimitiveType.Cube, new Vector3(-0.04f, 0.018f, -0.015f), new Vector3(0.07f, 0.008f, 0.028f), new Vector3(-6f, 10f, 12f), HorrorLook.Glass);
+        }
+
+        static void Battery(Transform parent)
+        {
+            Part(parent, PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0f), new Vector3(0.055f, 0.08f, 0.055f), Vector3.zero, HorrorLook.Dark);
+            Part(parent, PrimitiveType.Cylinder, new Vector3(0f, 0.155f, 0f), new Vector3(0.04f, 0.012f, 0.04f), Vector3.zero, HorrorLook.Metal);
+            Part(parent, PrimitiveType.Cube, new Vector3(0f, 0.172f, 0f), new Vector3(0.012f, 0.02f, 0.012f), Vector3.zero, HorrorLook.Metal);
+        }
+
+        static void Part(Transform parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Vector3 euler, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
         static void Tree(float x, float z, Mesh cone)

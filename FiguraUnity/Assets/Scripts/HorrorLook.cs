@@ -18,6 +18,8 @@ namespace Figura
         public static Material Metal;
         public static Material Key;
         public static Material Shard;
+        public static Material Glass;
+        public static Material Carpet;
         public static Material Unlit;
         public static Material Emissive;
 
@@ -37,20 +39,24 @@ namespace Figura
                 Debug.LogError("FIGURA shaders missing");
                 return false;
             }
-            Plaster = Make(lit, new Color(0.32f, 0.16f, 0.13f), new Color(0.12f, 0.05f, 0.04f), 0.18f, 3);
-            Wood = Make(lit, new Color(0.24f, 0.13f, 0.08f), new Color(0.08f, 0.04f, 0.02f), 0.28f, 7);
-            Concrete = Make(lit, new Color(0.26f, 0.24f, 0.22f), new Color(0.08f, 0.07f, 0.07f), 0.12f, 11);
-            Tile = Make(lit, new Color(0.18f, 0.26f, 0.24f), new Color(0.06f, 0.1f, 0.09f), 0.42f, 13);
-            Dirt = Make(lit, new Color(0.1f, 0.11f, 0.06f), new Color(0.03f, 0.04f, 0.02f), 0.08f, 17);
-            Thicket = Make(lit, new Color(0.05f, 0.07f, 0.04f), new Color(0.01f, 0.02f, 0.01f), 0.05f, 19);
-            Dark = Make(lit, new Color(0.04f, 0.03f, 0.03f), new Color(0.01f, 0.01f, 0.01f), 0.2f, 23);
-            Coat = Make(lit, new Color(0.08f, 0.08f, 0.09f), new Color(0.02f, 0.02f, 0.025f), 0.15f, 29);
-            Pants = Make(lit, new Color(0.05f, 0.05f, 0.06f), new Color(0.015f, 0.015f, 0.02f), 0.1f, 31);
-            Skin = Make(lit, new Color(0.45f, 0.36f, 0.32f), new Color(0.22f, 0.16f, 0.14f), 0.22f, 37);
-            Paper = Make(lit, new Color(0.62f, 0.54f, 0.4f), new Color(0.35f, 0.3f, 0.2f), 0.08f, 41);
-            Metal = Make(lit, new Color(0.35f, 0.33f, 0.3f), new Color(0.12f, 0.11f, 0.1f), 0.55f, 43);
-            Key = Glow(new Color(0.72f, 0.55f, 0.22f), new Color(0.35f, 0.22f, 0.05f));
-            Shard = Glow(new Color(0.75f, 0.84f, 0.88f), new Color(0.15f, 0.28f, 0.32f));
+            Plaster = Make(lit, new Color(0.34f, 0.18f, 0.14f), new Color(0.16f, 0.07f, 0.05f), 0.16f, 3, "blotch");
+            Wood = Make(lit, new Color(0.18f, 0.09f, 0.05f), new Color(0.06f, 0.03f, 0.015f), 0.26f, 7, "grain");
+            Concrete = Make(lit, new Color(0.28f, 0.26f, 0.24f), new Color(0.1f, 0.09f, 0.08f), 0.14f, 11, "grit");
+            Tile = Make(lit, new Color(0.22f, 0.3f, 0.28f), new Color(0.08f, 0.12f, 0.11f), 0.48f, 13, "tile");
+            Dirt = Make(lit, new Color(0.12f, 0.13f, 0.07f), new Color(0.04f, 0.05f, 0.02f), 0.08f, 17, "blotch");
+            Thicket = Make(lit, new Color(0.06f, 0.09f, 0.05f), new Color(0.02f, 0.03f, 0.015f), 0.06f, 19, "blotch");
+            Dark = Make(lit, new Color(0.05f, 0.04f, 0.04f), new Color(0.015f, 0.012f, 0.012f), 0.22f, 23, "grain");
+            Coat = Make(lit, new Color(0.09f, 0.09f, 0.1f), new Color(0.03f, 0.03f, 0.035f), 0.12f, 29, "grain");
+            Pants = Make(lit, new Color(0.06f, 0.06f, 0.07f), new Color(0.02f, 0.02f, 0.025f), 0.1f, 31, "grain");
+            Skin = Make(lit, new Color(0.48f, 0.38f, 0.33f), new Color(0.24f, 0.17f, 0.15f), 0.24f, 37, "blotch");
+            Paper = Make(lit, new Color(0.68f, 0.58f, 0.42f), new Color(0.4f, 0.32f, 0.22f), 0.08f, 41, "grain");
+            Metal = Make(lit, new Color(0.42f, 0.4f, 0.36f), new Color(0.16f, 0.15f, 0.13f), 0.62f, 43, "grit");
+            Metal.SetFloat("_Metallic", 0.72f);
+            Glass = Make(lit, new Color(0.05f, 0.07f, 0.08f), new Color(0.015f, 0.02f, 0.025f), 0.82f, 53, "glass");
+            Glass.SetFloat("_Metallic", 0.04f);
+            Carpet = Make(lit, new Color(0.16f, 0.04f, 0.035f), new Color(0.04f, 0.015f, 0.012f), 0.06f, 61, "rug");
+            Key = Glow(new Color(0.78f, 0.58f, 0.24f), new Color(0.4f, 0.24f, 0.06f));
+            Shard = Glow(new Color(0.78f, 0.88f, 0.92f), new Color(0.2f, 0.36f, 0.42f));
             Unlit = new Material(unlit);
             Unlit.SetColor("_BaseColor", new Color(0.75f, 0.72f, 0.62f));
             Emissive = Glow(new Color(0.02f, 0.08f, 0.04f), new Color(0.1f, 0.45f, 0.2f));
@@ -70,10 +76,10 @@ namespace Figura
             }
         }
 
-        static Material Make(Shader shader, Color a, Color b, float smooth, int seed)
+        static Material Make(Shader shader, Color a, Color b, float smooth, int seed, string style)
         {
             var mat = new Material(shader);
-            var tex = Noise(a, b, seed);
+            var tex = Noise(a, b, seed, style);
             mat.SetTexture("_BaseMap", tex);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Smoothness", smooth);
@@ -92,9 +98,9 @@ namespace Figura
             return mat;
         }
 
-        static Texture2D Noise(Color a, Color b, int seed)
+        static Texture2D Noise(Color a, Color b, int seed, string style)
         {
-            const int n = 128;
+            const int n = 256;
             var tex = new Texture2D(n, n, TextureFormat.RGB24, true);
             tex.wrapMode = TextureWrapMode.Repeat;
             tex.filterMode = FilterMode.Bilinear;
@@ -104,10 +110,40 @@ namespace Figura
             {
                 for (var x = 0; x < n; x++)
                 {
-                    var f = (float)rnd.NextDouble();
-                    var streak = Mathf.Abs(Mathf.Sin(x * 0.35f + seed)) * 0.15f;
-                    var row = (y % 16 == 0) ? 0.08f : 0f;
-                    pixels[y * n + x] = Color.Lerp(a, b, Mathf.Clamp01(f * 0.75f + streak + row));
+                    float f = (float)rnd.NextDouble();
+                    float mix;
+                    if (style == "grain")
+                    {
+                        float band = Mathf.PerlinNoise(x * 0.02f, y * 0.004f + seed);
+                        float line = Mathf.Abs(Mathf.Sin((y + seed) * 0.45f)) * 0.18f;
+                        mix = band * 0.75f + line + (f - 0.5f) * 0.08f;
+                    }
+                    else if (style == "tile")
+                    {
+                        bool grout = x % 64 < 3 || y % 64 < 3;
+                        mix = grout ? 0.05f : 0.35f + f * 0.25f;
+                    }
+                    else if (style == "grit")
+                    {
+                        float speck = f > 0.92f ? 0.85f : f * 0.35f;
+                        mix = speck + Mathf.PerlinNoise(x * 0.05f, y * 0.05f) * 0.25f;
+                    }
+                    else if (style == "glass")
+                    {
+                        mix = 0.25f + Mathf.Sin(x * 0.08f + y * 0.02f) * 0.08f;
+                    }
+                    else if (style == "rug")
+                    {
+                        bool edge = x < 16 || y < 16 || x > n - 16 || y > n - 16;
+                        bool motif = (x / 28 + y / 28) % 2 == 0;
+                        mix = edge ? 0.12f : (motif ? 0.62f : 0.34f);
+                    }
+                    else
+                    {
+                        float blot = Mathf.PerlinNoise(x * 0.03f + seed, y * 0.03f);
+                        mix = blot * 0.8f + (f - 0.5f) * 0.12f;
+                    }
+                    pixels[y * n + x] = Color.Lerp(a, b, Mathf.Clamp01(mix));
                 }
             }
             tex.SetPixels(pixels);
