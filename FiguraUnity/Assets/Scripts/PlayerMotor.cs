@@ -113,6 +113,8 @@ namespace Figura
 
         bool runningHeld;
         bool movingHeld;
+        public bool Moving => movingHeld;
+        public bool Running => runningHeld;
 
         void LateUpdate()
         {

@@ -17,6 +17,12 @@ namespace Figura
         AudioSource stings;
         AudioClip blip;
         AudioClip scream;
+        AudioClip step;
+        AudioClip creak;
+        AudioClip glass;
+        AudioClip presence;
+        float stepTimer;
+        bool figureHeard;
         GameObject scareRoot;
         Image scareFlash;
         float scareLeft;
@@ -176,6 +182,8 @@ namespace Figura
                 if (hasKey && p.z < -1.15f && p.x > 2.2f && p.x < 5.8f) ShowEnding(false);
                 UpdateHud();
                 UpdateFog();
+                TickSteps();
+                TickFigureSound();
                 if (house.Hall != null) house.Hall.intensity = 400f + Mathf.PerlinNoise(Time.time * 0.7f, 2f) * 36f;
             }
 
@@ -232,33 +240,39 @@ namespace Figura
             if (item.kind == "battery")
             {
                 player.Battery = Mathf.Min(100f, player.Battery + 42f);
+                Sting(blip, 0.25f);
             }
             else if (item.kind == "lever")
             {
                 hasLever = true;
                 house.Hatch.SetActive(false);
                 note.text = "Подвал открылся.";
+                Sting(creak, 0.45f);
             }
             else if (item.kind == "chain")
             {
                 hasChain = true;
                 house.WoodsGate.SetActive(false);
                 note.text = "Цепь снята.";
+                Sting(creak, 0.4f);
             }
             else if (item.kind == "hammer")
             {
                 hasHammer = true;
                 note.text = "Молоток тяжёлый. Стекло в ванной.";
+                Sting(blip, 0.35f);
             }
             else if (item.kind == "shard")
             {
                 hasShard = true;
                 note.text = "Холодное стекло. Смотри на неё и ударь.";
+                Sting(blip, 0.3f);
             }
             else if (item.kind == "key")
             {
                 hasKey = true;
                 note.text = "Где-то открылась дверь.";
+                Sting(creak, 0.55f);
             }
             item.gameObject.SetActive(false);
         }
@@ -270,6 +284,7 @@ namespace Figura
             if (pane != null) pane.gameObject.SetActive(false);
             if (house.Shard != null) house.Shard.SetActive(true);
             note.text = "Стекло осыпалось. Осколок на полу.";
+            Sting(glass, 0.8f);
         }
 
         void UpdateHud()
@@ -737,6 +752,7 @@ namespace Figura
         void ResetGame()
         {
             hasKey = hasLever = hasChain = hasShard = hasHammer = glassBroken = false;
+            figureHeard = false;
             won = false;
             doorAngle = 0f;
             house.Door.localRotation = Quaternion.identity;
@@ -811,9 +827,73 @@ namespace Figura
                 yell[i] = (tone * 0.55f + (Random.value * 2f - 1f) * 0.35f) * env;
             }
             scream.SetData(yell, 0);
+            step = Noise("step", rate, 0.07f, 90f, 0.5f);
+            creak = Tone("creak", rate, 0.42f, 140f, 70f);
+            glass = Noise("glass", rate, 0.28f, 1400f, 0.15f);
+            presence = Tone("presence", rate, 0.7f, 92f, 48f);
             stings = gameObject.AddComponent<AudioSource>();
             stings.playOnAwake = false;
             stings.spatialBlend = 0f;
+        }
+
+        void TickSteps()
+        {
+            if (player == null || !player.Moving || stings == null)
+            {
+                stepTimer = 0f;
+                return;
+            }
+            stepTimer -= Time.deltaTime;
+            if (stepTimer > 0f) return;
+            stepTimer = player.Running ? 0.34f : 0.5f;
+            Sting(step, player.Running ? 0.42f : 0.28f);
+        }
+
+        void TickFigureSound()
+        {
+            if (figure == null) return;
+            bool seen = figure.Visible;
+            if (seen && !figureHeard) Sting(presence, 0.5f);
+            figureHeard = seen;
+        }
+
+        void Sting(AudioClip clip, float volume)
+        {
+            if (stings != null && clip != null) stings.PlayOneShot(clip, volume);
+        }
+
+        static AudioClip Tone(string name, int rate, float seconds, float fromHz, float toHz)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(rate * seconds));
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float u = i / (float)n;
+                float env = Mathf.Sin(u * Mathf.PI);
+                float hz = Mathf.Lerp(fromHz, toHz, u);
+                data[i] = Mathf.Sin(i / (float)rate * hz * Mathf.PI * 2f) * env * 0.45f;
+            }
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip Noise(string name, int rate, float seconds, float hz, float toneMix)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(rate * seconds));
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            var data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            for (int i = 0; i < n; i++)
+            {
+                float u = i / (float)n;
+                float env = (1f - u) * (1f - u);
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float tone = Mathf.Sin(i / (float)rate * hz * Mathf.PI * 2f);
+                data[i] = (noise * (1f - toneMix) + tone * toneMix) * env * 0.55f;
+            }
+            clip.SetData(data, 0);
+            return clip;
         }
 
         void BuildUi()
