@@ -47,6 +47,8 @@ namespace Figura
         GameObject hud;
         Slider lookSlider;
         Text lookValue;
+        Slider volumeSlider;
+        Text volumeValue;
         Image menuDim;
         GameObject titleScrim;
         Light titleFill;
@@ -108,6 +110,7 @@ namespace Figura
             figure.Build();
 
             BuildAudio();
+            AudioListener.volume = PlayerPrefs.GetFloat("figura.volume", 1f);
             BuildVolume();
             var fill = new GameObject("TitleFill");
             fill.transform.position = new Vector3(2.3f, 1.65f, 0.35f);
@@ -934,15 +937,22 @@ namespace Figura
             quitButton = Button(menu.transform, "Выйти", new Vector2(56f, -154f), QuitGame);
 
             settings = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.72f));
-            Label(settings.transform, "настройки", 18, new Vector2(0f, 140f), new Color(0.55f, 0.45f, 0.4f));
-            Label(settings.transform, "Чувствительность мыши", 28, new Vector2(0f, 70f), new Color(0.9f, 0.84f, 0.74f));
-            lookSlider = MakeSlider(settings.transform, new Vector2(0f, 0f));
+            Label(settings.transform, "настройки", 18, new Vector2(0f, 220f), new Color(0.55f, 0.45f, 0.4f));
+            Label(settings.transform, "Чувствительность мыши", 28, new Vector2(0f, 150f), new Color(0.9f, 0.84f, 0.74f));
+            lookSlider = MakeSlider(settings.transform, new Vector2(0f, 90f));
             lookSlider.minValue = 0.25f;
             lookSlider.maxValue = 2.5f;
             lookSlider.value = player.LookScale;
             lookSlider.onValueChanged.AddListener(OnLookChanged);
-            lookValue = Label(settings.transform, LookLabel(player.LookScale), 22, new Vector2(0f, -50f), new Color(0.8f, 0.72f, 0.64f));
-            Button(settings.transform, "Назад", new Vector2(0f, -140f), CloseSettings);
+            lookValue = Label(settings.transform, LookLabel(player.LookScale), 22, new Vector2(0f, 40f), new Color(0.8f, 0.72f, 0.64f));
+            Label(settings.transform, "Громкость", 28, new Vector2(0f, -30f), new Color(0.9f, 0.84f, 0.74f));
+            volumeSlider = MakeSlider(settings.transform, new Vector2(0f, -90f));
+            volumeSlider.minValue = 0f;
+            volumeSlider.maxValue = 1f;
+            volumeSlider.value = AudioListener.volume;
+            volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
+            volumeValue = Label(settings.transform, LookLabel(AudioListener.volume), 22, new Vector2(0f, -140f), new Color(0.8f, 0.72f, 0.64f));
+            Button(settings.transform, "Назад", new Vector2(0f, -220f), CloseSettings);
             settings.SetActive(false);
 
             prologuePanel = Panel(canvasGo.transform, new Color(0f, 0f, 0f, 0.55f));
@@ -1036,6 +1046,8 @@ namespace Figura
             settings.SetActive(true);
             lookSlider.SetValueWithoutNotify(player.LookScale);
             lookValue.text = LookLabel(player.LookScale);
+            volumeSlider.SetValueWithoutNotify(AudioListener.volume);
+            volumeValue.text = LookLabel(AudioListener.volume);
         }
 
         void CloseSettings()
@@ -1049,6 +1061,13 @@ namespace Figura
             player.LookScale = value;
             lookValue.text = LookLabel(value);
             PlayerPrefs.SetFloat("figura.look", value);
+        }
+
+        void OnVolumeChanged(float value)
+        {
+            AudioListener.volume = value;
+            volumeValue.text = LookLabel(value);
+            PlayerPrefs.SetFloat("figura.volume", value);
         }
 
         static string LookLabel(float value)
