@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -6,7 +5,6 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
-using UnityEngine.Video;
 
 namespace Figura
 {
@@ -41,8 +39,10 @@ namespace Figura
         GameObject titleScrim;
         Light titleFill;
         Light titleCast;
-        VideoPlayer cutscene;
         GameObject skipRoot;
+        Text cutsceneLine;
+        float cutsceneTime;
+        float foyerLamp;
         Image skipFill;
         bool inCutscene;
         float skipHold;
@@ -396,20 +396,20 @@ namespace Figura
 
         void StartCutscene()
         {
-            var path = Path.Combine(Application.streamingAssetsPath, "prologue.mp4");
-            if (cutscene == null || !File.Exists(path))
-            {
-                Begin();
-                return;
-            }
             inCutscene = true;
             skipHold = 0f;
+            cutsceneTime = 0f;
             skipRoot.SetActive(true);
             skipFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-            cutscene.targetCameraAlpha = 1f;
-            cutscene.url = new System.Uri(path).AbsoluteUri;
-            cutscene.Prepare();
-            cutscene.prepareCompleted += OnCutsceneReady;
+            titleFill.enabled = false;
+            titleCast.enabled = false;
+            player.Control = false;
+            player.LightOn = false;
+            player.Flash.intensity = 0f;
+            foyerLamp = house.Foyer != null ? house.Foyer.intensity : 360f;
+            if (house.Foyer != null) house.Foyer.intensity = 900f;
+            figure.PoseBack(new Vector3(4.4f, 0f, 3.35f), new Vector3(4.4f, 0f, 8f));
+            FrameCutscene(0f);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = false;
         }
@@ -419,26 +419,86 @@ namespace Figura
             if (keys != null && keys.eKey.isPressed) skipHold += Time.deltaTime;
             else skipHold = Mathf.Max(0f, skipHold - Time.deltaTime * 3f);
             if (skipFill != null) skipFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(skipHold / 3f), 1f);
-            if (skipHold >= 3f) FinishCutscene();
+            if (skipHold >= 3f)
+            {
+                FinishCutscene();
+                return;
+            }
+            cutsceneTime += Time.deltaTime;
+            if (cutsceneTime >= 12.6f) FinishCutscene();
+            else FrameCutscene(cutsceneTime);
         }
 
-        void OnCutsceneReady(VideoPlayer player)
+        void FrameCutscene(float t)
         {
-            player.prepareCompleted -= OnCutsceneReady;
-            if (!inCutscene) return;
-            player.Play();
+            Vector3 from;
+            Vector3 to;
+            float yaw0;
+            float yaw1;
+            float pitch0;
+            float pitch1;
+            float door0;
+            float door1;
+            float span;
+            float start;
+            if (t < 5.2f)
+            {
+                from = new Vector3(4.25f, 0.08f, -1.45f);
+                to = new Vector3(4.25f, 0.08f, -0.35f);
+                yaw0 = 1f;
+                yaw1 = 2f;
+                pitch0 = 6f;
+                pitch1 = 4f;
+                door0 = 72f;
+                door1 = 76f;
+                span = 5.2f;
+                start = 0f;
+                cutsceneLine.text = prologueLines[0];
+            }
+            else if (t < 9.6f)
+            {
+                from = new Vector3(4.25f, 0.08f, -0.35f);
+                to = new Vector3(4.3f, 0.08f, 0.85f);
+                yaw0 = 2f;
+                yaw1 = 1f;
+                pitch0 = 4f;
+                pitch1 = 1f;
+                door0 = 76f;
+                door1 = 78f;
+                span = 4.4f;
+                start = 5.2f;
+                cutsceneLine.text = prologueLines[1];
+            }
+            else
+            {
+                from = new Vector3(4.3f, 0.08f, 0.85f);
+                to = new Vector3(4.35f, 0.08f, 1.15f);
+                yaw0 = 1f;
+                yaw1 = 0f;
+                pitch0 = 1f;
+                pitch1 = 4f;
+                door0 = 78f;
+                door1 = 78f;
+                span = 3f;
+                start = 9.6f;
+                cutsceneLine.text = prologueLines[2];
+                if (house.Foyer != null)
+                    house.Foyer.intensity = Mathf.Lerp(900f, 0f, Mathf.Clamp01((t - 10.6f) / 0.35f));
+            }
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - start) / span));
+            var pos = Vector3.Lerp(from, to, u);
+            pos.y += Mathf.Sin(t * 7.2f) * 0.012f;
+            house.Door.localRotation = Quaternion.Euler(0f, -Mathf.Lerp(door0, door1, u), 0f);
+            player.Warp(pos, Mathf.Lerp(yaw0, yaw1, u));
+            player.Eyes.localRotation = Quaternion.Euler(Mathf.Lerp(pitch0, pitch1, u), 0f, 0f);
+            player.Flash.intensity = 0f;
         }
 
         void FinishCutscene()
         {
             if (!inCutscene) return;
             inCutscene = false;
-            if (cutscene != null)
-            {
-                cutscene.prepareCompleted -= OnCutsceneReady;
-                if (cutscene.isPlaying) cutscene.Stop();
-                cutscene.targetCameraAlpha = 0f;
-            }
+            if (house.Foyer != null) house.Foyer.intensity = foyerLamp;
             if (skipRoot != null) skipRoot.SetActive(false);
             Begin();
         }
@@ -652,23 +712,6 @@ namespace Figura
             cross.alignment = TextAnchor.MiddleCenter;
             hud.SetActive(false);
 
-            cutscene = gameObject.AddComponent<VideoPlayer>();
-            cutscene.playOnAwake = false;
-            cutscene.isLooping = false;
-            cutscene.renderMode = VideoRenderMode.CameraNearPlane;
-            cutscene.targetCamera = player.Eyes.GetComponent<Camera>();
-            cutscene.targetCameraAlpha = 1f;
-            cutscene.waitForFirstFrame = true;
-            cutscene.skipOnDrop = false;
-            cutscene.aspectRatio = VideoAspectRatio.FitInside;
-            cutscene.audioOutputMode = VideoAudioOutputMode.Direct;
-            cutscene.loopPointReached += _ => FinishCutscene();
-            cutscene.errorReceived += (_, message) =>
-            {
-                Debug.Log("FIGURA cutscene " + message);
-                FinishCutscene();
-            };
-
             skipRoot = new GameObject("Skip");
             skipRoot.transform.SetParent(canvasGo.transform, false);
             var skipRect = skipRoot.AddComponent<RectTransform>();
@@ -676,7 +719,9 @@ namespace Figura
             skipRect.anchorMax = new Vector2(0.5f, 0f);
             skipRect.pivot = new Vector2(0.5f, 0f);
             skipRect.anchoredPosition = new Vector2(0f, 36f);
-            skipRect.sizeDelta = new Vector2(720f, 78f);
+            skipRect.sizeDelta = new Vector2(860f, 130f);
+            cutsceneLine = Label(skipRoot.transform, "", 22, new Vector2(0f, 72f), new Color(0.9f, 0.84f, 0.74f));
+            cutsceneLine.rectTransform.sizeDelta = new Vector2(820f, 64f);
             var hint = Label(skipRoot.transform, "Удерживайте E 3 секунды, чтобы пропустить", 20, new Vector2(0f, 22f), new Color(0.78f, 0.72f, 0.66f));
             hint.rectTransform.sizeDelta = new Vector2(700f, 36f);
             var track = Plate(skipRoot.transform, new Vector2(420f, 8f), new Vector2(0f, 4f), new Color(0.12f, 0.08f, 0.07f, 0.95f));
