@@ -30,6 +30,7 @@ namespace Figura
         float cooldown = 14f;
         float phase;
         float stuck;
+        float chaseLeft;
         bool hallIntro;
         bool titlePose;
 
@@ -46,15 +47,43 @@ namespace Figura
             chasing = false;
             titlePose = true;
             body.gameObject.SetActive(true);
-            RestLimbs();
+            ResetBody();
             if (head != null) head.localRotation = Quaternion.Euler(16f, 0f, 0f);
+        }
+
+        public void PoseForEnding(Vector3 feet, Vector3 faceToward)
+        {
+            feet.y = Ground(feet.x, feet.z);
+            transform.position = feet;
+            faceToward.y = feet.y;
+            transform.LookAt(faceToward);
+            present = false;
+            chasing = false;
+            titlePose = false;
+            body.gameObject.SetActive(true);
+            ResetBody();
+        }
+
+        public void SetCollapse(float amount)
+        {
+            if (body == null) return;
+            float u = Mathf.Clamp01(amount);
+            body.localPosition = new Vector3(0f, Mathf.Lerp(0f, -0.85f, u), 0f);
+            body.localRotation = Quaternion.Euler(Mathf.Lerp(0f, 76f, u), 0f, Mathf.Lerp(0f, 14f, u));
+            body.localScale = new Vector3(0.9f, Mathf.Lerp(1.16f, 0.2f, u), 0.9f);
+            if (u > 0.35f) Swing(Mathf.Lerp(0.2f, 1f, u), false);
+            if (u >= 0.98f) ClearPose();
         }
 
         public void ClearPose()
         {
             titlePose = false;
             chasing = false;
-            if (body != null) body.gameObject.SetActive(false);
+            if (body != null)
+            {
+                ResetBody();
+                body.gameObject.SetActive(false);
+            }
         }
 
         public void Build()
@@ -171,7 +200,10 @@ namespace Figura
             var flat = feet - transform.position;
             flat.y = 0f;
             if (grace <= 0f && flat.magnitude < 9f && flat.magnitude > 0.8f && Sees(feet))
+            {
                 chasing = true;
+                chaseLeft = 8f;
+            }
         }
 
         public bool TryBanish(Transform eyes)
@@ -185,6 +217,12 @@ namespace Figura
 
         void Chase(Vector3 feet)
         {
+            chaseLeft -= Time.deltaTime;
+            if (chaseLeft <= 0f)
+            {
+                Hide(24f);
+                return;
+            }
             var flat = feet - transform.position;
             flat.y = 0f;
             float dist = flat.magnitude;
@@ -243,6 +281,7 @@ namespace Figura
             if (Mathf.Abs(y - feet.y) > 0.45f) return false;
             Place(new Vector3(spot.x, 0f, spot.z), 8f);
             chasing = true;
+            chaseLeft = 8f;
             var face = feet;
             face.y = transform.position.y;
             transform.LookAt(face);
@@ -279,6 +318,15 @@ namespace Figura
             stuck = 0f;
             phase = 0f;
             body.gameObject.SetActive(true);
+            ResetBody();
+        }
+
+        void ResetBody()
+        {
+            if (body == null) return;
+            body.localPosition = Vector3.zero;
+            body.localRotation = Quaternion.identity;
+            body.localScale = new Vector3(0.9f, 1.16f, 0.9f);
             RestLimbs();
         }
 

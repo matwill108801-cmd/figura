@@ -46,6 +46,8 @@ namespace Figura
         GameObject skipRoot;
         Text cutsceneLine;
         float cutsceneTime;
+        float cutsceneLength = 12.6f;
+        int cutMode;
         float foyerLamp;
         Image skipFill;
         bool inCutscene;
@@ -452,6 +454,8 @@ namespace Figura
         void StartCutscene()
         {
             inCutscene = true;
+            cutMode = 0;
+            cutsceneLength = 12.6f;
             skipHold = 0f;
             cutsceneTime = 0f;
             skipRoot.SetActive(true);
@@ -480,7 +484,9 @@ namespace Figura
                 return;
             }
             cutsceneTime += Time.deltaTime;
-            if (cutsceneTime >= 12.6f) FinishCutscene();
+            if (cutsceneTime >= cutsceneLength) FinishCutscene();
+            else if (cutMode == 1) FrameBreak(cutsceneTime);
+            else if (cutMode == 2) FrameLeave(cutsceneTime);
             else FrameCutscene(cutsceneTime);
         }
 
@@ -549,13 +555,79 @@ namespace Figura
             player.Flash.intensity = 0f;
         }
 
+        void FrameBreak(float t)
+        {
+            cutsceneLine.text = "Ты не отвёл глаз. Осколок стал тёплым, и фигура рассыпалась.";
+            var pos = Vector3.Lerp(new Vector3(4.25f, 0.08f, 3.35f), new Vector3(4.3f, 0.08f, 3.7f), Mathf.Clamp01(t / 6.5f));
+            pos.y += Mathf.Sin(t * 6f) * 0.008f;
+            house.Door.localRotation = Quaternion.identity;
+            player.Warp(pos, 2f);
+            player.Eyes.localRotation = Quaternion.Euler(Mathf.Lerp(4f, 12f, Mathf.Clamp01(t / 6f)), 0f, 0f);
+            player.Flash.intensity = 0f;
+            float fall = Mathf.Clamp01((t - 1.6f) / 4.2f);
+            figure.SetCollapse(fall);
+            if (house.Foyer != null) house.Foyer.intensity = Mathf.Lerp(700f, 40f, fall);
+        }
+
+        void FrameLeave(float t)
+        {
+            Vector3 from;
+            Vector3 to;
+            float yaw0;
+            float yaw1;
+            float door0;
+            float door1;
+            float span;
+            float start;
+            if (t < 3.6f)
+            {
+                from = new Vector3(4.2f, 0.08f, 0.95f);
+                to = new Vector3(4.2f, 0.08f, -0.75f);
+                yaw0 = 180f;
+                yaw1 = 180f;
+                door0 = 76f;
+                door1 = 76f;
+                span = 3.6f;
+                start = 0f;
+                cutsceneLine.text = "Дверь за спиной ещё открыта.";
+            }
+            else
+            {
+                from = new Vector3(4.2f, 0.08f, -0.75f);
+                to = new Vector3(4.25f, 0.08f, -1.15f);
+                yaw0 = 180f;
+                yaw1 = 0f;
+                door0 = 76f;
+                door1 = 0f;
+                span = 4.8f;
+                start = 3.6f;
+                cutsceneLine.text = "Дверь закрылась. В углах крыльца никого нет.";
+            }
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - start) / span));
+            var pos = Vector3.Lerp(from, to, u);
+            pos.y += Mathf.Sin(t * 7.2f) * 0.01f;
+            house.Door.localRotation = Quaternion.Euler(0f, -Mathf.Lerp(door0, door1, u), 0f);
+            player.Warp(pos, Mathf.Lerp(yaw0, yaw1, u));
+            player.Eyes.localRotation = Quaternion.Euler(6f, 0f, 0f);
+            player.Flash.intensity = 0f;
+            figure.ClearPose();
+        }
+
         void FinishCutscene()
         {
             if (!inCutscene) return;
             inCutscene = false;
             if (house.Foyer != null) house.Foyer.intensity = foyerLamp;
+            figure.ClearPose();
             if (skipRoot != null) skipRoot.SetActive(false);
-            Begin();
+            if (cutMode == 0)
+            {
+                Begin();
+                return;
+            }
+            ending.SetActive(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         void OnPrologue()
@@ -604,14 +676,37 @@ namespace Figura
             player.Flash.intensity = 0f;
             hud.SetActive(false);
             menu.SetActive(false);
-            ending.SetActive(true);
+            ending.SetActive(false);
+            cutMode = broke ? 1 : 2;
+            cutsceneLength = broke ? 7.4f : 8.4f;
+            inCutscene = true;
+            skipHold = 0f;
+            cutsceneTime = 0f;
+            skipRoot.SetActive(true);
+            skipFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+            titleFill.enabled = false;
+            titleCast.enabled = false;
+            player.LightOn = false;
+            player.Flash.intensity = 0f;
             endingKicker.text = broke ? "она сломалась" : "конец плёнки";
             endingTitle.text = broke ? "Её больше нет" : "Ты вышел";
             endingLead.text = broke
                 ? "Ты не отвёл глаз. Осколок стал тёплым, и фигура рассыпалась. В доме тихо."
                 : "Дверь за спиной закрылась. В углах крыльца никого нет. Пока.";
+            if (house.Foyer != null && foyerLamp < 1f) foyerLamp = house.Foyer.intensity;
+            if (broke)
+            {
+                if (house.Foyer != null) house.Foyer.intensity = 700f;
+                figure.PoseForEnding(new Vector3(4.4f, 0f, 5.55f), new Vector3(4.25f, 0f, 3.3f));
+                FrameBreak(0f);
+            }
+            else
+            {
+                figure.ClearPose();
+                FrameLeave(0f);
+            }
             Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            Cursor.visible = false;
         }
 
         void ResetGame()
