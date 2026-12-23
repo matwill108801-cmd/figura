@@ -193,15 +193,24 @@ namespace Figura
             moonDisc.GetComponent<Renderer>().sharedMaterial = HorrorLook.Unlit;
 
             var rng = new System.Random(11);
-            var cone = ConeMesh();
-            for (int i = 0; i < 34; i++)
+            var firs = new[]
             {
+                Resources.Load<GameObject>("FirA"),
+                Resources.Load<GameObject>("FirB"),
+                Resources.Load<GameObject>("FirC")
+            };
+            int planted = 0;
+            int guard = 0;
+            while (planted < 28 && guard < 600)
+            {
+                guard++;
                 float x = 11.4f + (float)rng.NextDouble() * 21f;
                 float z = 29f + (float)rng.NextDouble() * 19f;
                 if (x > 11.05f && x < 13.95f && z < 36.5f) continue;
-                if (PathDistance(x, z) < 1.6f) continue;
-                if (Vector2.Distance(new Vector2(x, z), new Vector2(23.2f, 43.6f)) < 2.8f) continue;
-                Tree(x, z, cone);
+                if (PathDistance(x, z) < 3.2f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(23.2f, 43.6f)) < 3.4f) continue;
+                PlantFir(firs[planted % firs.Length], x, z, rng);
+                planted++;
             }
 
             RenderSettings.fog = true;
@@ -591,25 +600,18 @@ namespace Figura
             Box(new Vector3(3.5f, 0.14f, 0.14f), 2.28f, 12.5f, 26.16f, HorrorLook.Dark, false);
         }
 
-        static void Tree(float x, float z, Mesh cone)
+        static void PlantFir(GameObject prefab, float x, float z, System.Random rng)
         {
-            var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            trunk.transform.SetParent(root, false);
-            trunk.transform.position = new Vector3(x, 1.2f, z);
-            trunk.transform.localScale = new Vector3(0.32f, 1.2f, 0.32f);
-            trunk.GetComponent<Renderer>().sharedMaterial = HorrorLook.Bark;
-            var top = new GameObject("crown");
-            top.transform.SetParent(root, false);
-            top.transform.position = new Vector3(x, 2.05f, z);
-            top.transform.localScale = new Vector3(1.6f, 2.2f, 1.6f);
-            var filter = top.AddComponent<MeshFilter>();
-            filter.sharedMesh = cone;
-            var rend = top.AddComponent<MeshRenderer>();
-            rend.sharedMaterial = HorrorLook.Thicket;
-            var col = top.AddComponent<CapsuleCollider>();
-            col.center = new Vector3(0f, -0.2f, 0f);
-            col.height = 1f;
-            col.radius = 0.35f;
+            if (prefab == null)
+            {
+                Debug.LogError("FIGURA fir prefab missing");
+                return;
+            }
+            var tree = Object.Instantiate(prefab, root);
+            tree.transform.position = new Vector3(x, 0f, z);
+            tree.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+            float scale = 0.84f + (float)rng.NextDouble() * 0.28f;
+            tree.transform.localScale = Vector3.one * scale;
         }
 
         static Mesh ConeMesh()
