@@ -18,6 +18,9 @@ namespace Figura
         AudioClip blip;
         AudioClip scream;
         AudioClip step;
+        AudioClip stepHard;
+        AudioClip stepSoft;
+        AudioClip stepDirt;
         AudioClip creak;
         AudioClip glass;
         AudioClip presence;
@@ -831,6 +834,9 @@ namespace Figura
             }
             scream.SetData(yell, 0);
             step = Noise("step", rate, 0.07f, 90f, 0.5f);
+            stepHard = Noise("stepHard", rate, 0.06f, 160f, 0.62f);
+            stepSoft = Noise("stepSoft", rate, 0.08f, 55f, 0.28f);
+            stepDirt = Noise("stepDirt", rate, 0.09f, 70f, 0.22f);
             creak = Tone("creak", rate, 0.42f, 140f, 70f);
             glass = Noise("glass", rate, 0.28f, 1400f, 0.15f);
             presence = Tone("presence", rate, 0.7f, 92f, 48f);
@@ -848,8 +854,29 @@ namespace Figura
             }
             stepTimer -= Time.deltaTime;
             if (stepTimer > 0f) return;
-            stepTimer = player.Running ? 0.34f : 0.5f;
-            Sting(step, player.Running ? 0.42f : 0.28f);
+            var ground = player.Ground;
+            float pace = player.Running ? 0.34f : 0.5f;
+            float volume = player.Running ? 0.42f : 0.28f;
+            var clip = step;
+            if (ground == "carpet" || ground == "fabric")
+            {
+                pace *= 1.04f;
+                volume *= 0.62f;
+                clip = stepSoft;
+            }
+            else if (ground == "concrete" || ground == "tile" || ground == "metal")
+            {
+                pace *= 0.96f;
+                volume *= 1.08f;
+                clip = stepHard;
+            }
+            else if (ground == "dirt" || ground == "thicket" || ground == "bark")
+            {
+                volume *= 0.84f;
+                clip = stepDirt;
+            }
+            stepTimer = pace;
+            Sting(clip, volume);
         }
 
         void TickFigureSound()

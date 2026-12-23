@@ -22,11 +22,13 @@ namespace Figura
     public static class HouseBuilder
     {
         static Transform root;
+        public static readonly System.Collections.Generic.List<Rect> Rugs = new System.Collections.Generic.List<Rect>();
 
         public static HouseRefs Build()
         {
             var house = new GameObject("House");
             root = house.transform;
+            Rugs.Clear();
             var refs = new HouseRefs();
 
             Room("Крыльцо", 2, -2, 4, 4, 0, "wood", "plank", 2.7f, false, "n", null, null, null);
@@ -255,8 +257,9 @@ namespace Figura
             go.transform.localScale = new Vector3(piece.w, 0.08f, piece.d);
             var rend = go.GetComponent<Renderer>();
             rend.sharedMaterial = HorrorLook.For(mat);
-            HorrorLook.Stamp(rend, piece.w / 2f, piece.d / 2f);
+            HorrorLook.Stamp(rend, piece.w, piece.d);
             if (!floor) Object.DestroyImmediate(go.GetComponent<Collider>());
+            else go.GetComponent<Collider>().sharedMaterial = HorrorLook.Phys(rend.sharedMaterial);
         }
 
         static void Wall(float x1, float z1, float x2, float z2, float y, string mat, float h, bool solid)
@@ -272,8 +275,9 @@ namespace Figura
             go.transform.localScale = new Vector3(0.16f, h, len);
             var rend = go.GetComponent<Renderer>();
             rend.sharedMaterial = HorrorLook.For(mat);
-            HorrorLook.Stamp(rend, h / 1.5f, len / 1.5f);
+            HorrorLook.Stamp(rend, len, h);
             if (!solid) Object.DestroyImmediate(go.GetComponent<Collider>());
+            else go.GetComponent<Collider>().sharedMaterial = HorrorLook.Phys(rend.sharedMaterial);
         }
 
         static GameObject Box(Vector3 size, float bottom, float x, float z, Material mat, bool solid)
@@ -284,8 +288,9 @@ namespace Figura
             go.transform.localScale = size;
             var rend = go.GetComponent<Renderer>();
             rend.sharedMaterial = mat;
-            HorrorLook.Stamp(rend, size.x, size.z);
+            HorrorLook.Stamp(rend, Mathf.Max(size.x, size.z), Mathf.Max(size.y, 0.2f));
             if (!solid) Object.DestroyImmediate(go.GetComponent<Collider>());
+            else go.GetComponent<Collider>().sharedMaterial = HorrorLook.Phys(mat);
             return go;
         }
 
@@ -295,7 +300,9 @@ namespace Figura
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, y, 0f);
             go.transform.localScale = new Vector3(width, 0.1f, 0.08f);
-            go.GetComponent<Renderer>().sharedMaterial = HorrorLook.Wood;
+            var rend = go.GetComponent<Renderer>();
+            rend.sharedMaterial = HorrorLook.Wood;
+            HorrorLook.Stamp(rend, width, 0.2f);
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
@@ -356,6 +363,7 @@ namespace Figura
             var rend = go.GetComponent<Renderer>();
             rend.sharedMaterial = HorrorLook.Carpet;
             HorrorLook.Stamp(rend, w, d);
+            Rugs.Add(new Rect(x - w * 0.5f, z - d * 0.5f, w, d));
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
@@ -439,7 +447,9 @@ namespace Figura
             go.transform.localPosition = localPos;
             go.transform.localRotation = Quaternion.Euler(euler);
             go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
+            var rend = go.GetComponent<Renderer>();
+            rend.sharedMaterial = mat;
+            HorrorLook.Stamp(rend, Mathf.Max(scale.x, scale.z), Mathf.Max(scale.y, 0.15f));
             Object.DestroyImmediate(go.GetComponent<Collider>());
             return go;
         }
@@ -587,7 +597,7 @@ namespace Figura
             trunk.transform.SetParent(root, false);
             trunk.transform.position = new Vector3(x, 1.2f, z);
             trunk.transform.localScale = new Vector3(0.32f, 1.2f, 0.32f);
-            trunk.GetComponent<Renderer>().sharedMaterial = HorrorLook.Dark;
+            trunk.GetComponent<Renderer>().sharedMaterial = HorrorLook.Bark;
             var top = new GameObject("crown");
             top.transform.SetParent(root, false);
             top.transform.position = new Vector3(x, 2.05f, z);

@@ -6,10 +6,12 @@ namespace Figura
     {
         public static Material Plaster;
         public static Material Wood;
+        public static Material Floor;
         public static Material Concrete;
         public static Material Tile;
         public static Material Dirt;
         public static Material Thicket;
+        public static Material Bark;
         public static Material Dark;
         public static Material Coat;
         public static Material Skin;
@@ -28,10 +30,12 @@ namespace Figura
         static Shader lit;
         static Shader unlit;
         static Material glowSource;
+        const float TileMeters = 1.45f;
 
         public static bool Init()
         {
-            var litMat = Resources.Load<Material>("FiguraLit");
+            var litMat = Resources.Load<Material>("FiguraLitNormal");
+            if (litMat == null) litMat = Resources.Load<Material>("FiguraLit");
             var unlitMat = Resources.Load<Material>("FiguraUnlit");
             glowSource = Resources.Load<Material>("FiguraGlow");
             lit = litMat != null ? litMat.shader : Shader.Find("Universal Render Pipeline/Lit");
@@ -42,23 +46,39 @@ namespace Figura
                 return false;
             }
             Plaster = Make(lit, new Color(0.34f, 0.18f, 0.14f), new Color(0.16f, 0.07f, 0.05f), 0.16f, 3, "blotch");
-            Wood = Make(lit, new Color(0.18f, 0.09f, 0.05f), new Color(0.06f, 0.03f, 0.015f), 0.26f, 7, "grain");
-            Concrete = Make(lit, new Color(0.28f, 0.26f, 0.24f), new Color(0.1f, 0.09f, 0.08f), 0.14f, 11, "grit");
-            Tile = Make(lit, new Color(0.22f, 0.3f, 0.28f), new Color(0.08f, 0.12f, 0.11f), 0.48f, 13, "tile");
-            Dirt = Make(lit, new Color(0.12f, 0.13f, 0.07f), new Color(0.04f, 0.05f, 0.02f), 0.08f, 17, "blotch");
-            Thicket = Make(lit, new Color(0.06f, 0.09f, 0.05f), new Color(0.02f, 0.03f, 0.015f), 0.06f, 19, "blotch");
-            Dark = Make(lit, new Color(0.05f, 0.04f, 0.04f), new Color(0.015f, 0.012f, 0.012f), 0.22f, 23, "grain");
-            Coat = Make(lit, new Color(0.09f, 0.09f, 0.1f), new Color(0.03f, 0.03f, 0.035f), 0.12f, 29, "grain");
-            Pants = Make(lit, new Color(0.06f, 0.06f, 0.07f), new Color(0.02f, 0.02f, 0.025f), 0.1f, 31, "grain");
+            Floor = Photo("old_wooden_floor_01", new Color(0.42f, 0.36f, 0.30f), 0.22f, 0f, "wood",
+                Make(lit, new Color(0.18f, 0.09f, 0.05f), new Color(0.06f, 0.03f, 0.015f), 0.26f, 7, "grain"));
+            Wood = Photo("wood_table_worn", new Color(0.40f, 0.33f, 0.26f), 0.24f, 0f, "wood",
+                Make(lit, new Color(0.18f, 0.09f, 0.05f), new Color(0.06f, 0.03f, 0.015f), 0.26f, 7, "grain"));
+            Boards = Photo("dark_wooden_planks", new Color(0.36f, 0.30f, 0.25f), 0.18f, 0f, "plank",
+                Make(lit, new Color(0.16f, 0.08f, 0.04f), new Color(0.05f, 0.025f, 0.012f), 0.22f, 67, "boards"));
+            Concrete = Photo("concrete_floor_worn_001", new Color(0.36f, 0.35f, 0.33f), 0.12f, 0f, "concrete",
+                Make(lit, new Color(0.28f, 0.26f, 0.24f), new Color(0.1f, 0.09f, 0.08f), 0.14f, 11, "grit"));
+            Tile = Photo("interior_tiles", new Color(0.38f, 0.42f, 0.40f), 0.46f, 0.02f, "tile",
+                Make(lit, new Color(0.22f, 0.3f, 0.28f), new Color(0.08f, 0.12f, 0.11f), 0.48f, 13, "tile"));
+            Dirt = Photo("dirt_floor", new Color(0.28f, 0.25f, 0.18f), 0.06f, 0f, "dirt",
+                Make(lit, new Color(0.12f, 0.13f, 0.07f), new Color(0.04f, 0.05f, 0.02f), 0.08f, 17, "blotch"));
+            Bark = Photo("bark_brown_01", new Color(0.24f, 0.20f, 0.16f), 0.08f, 0f, "bark",
+                Make(lit, new Color(0.08f, 0.06f, 0.04f), new Color(0.03f, 0.02f, 0.015f), 0.08f, 19, "grain"));
+            Thicket = Photo("bark_brown_01", new Color(0.16f, 0.18f, 0.12f), 0.06f, 0f, "thicket",
+                Make(lit, new Color(0.06f, 0.09f, 0.05f), new Color(0.02f, 0.03f, 0.015f), 0.06f, 19, "blotch"));
+            Dark = Photo("dark_wooden_planks", new Color(0.16f, 0.14f, 0.12f), 0.16f, 0f, "wood",
+                Make(lit, new Color(0.05f, 0.04f, 0.04f), new Color(0.015f, 0.012f, 0.012f), 0.22f, 23, "grain"));
+            Fabric = Photo("denim_fabric", new Color(0.26f, 0.22f, 0.20f), 0.08f, 0f, "fabric",
+                Make(lit, new Color(0.1f, 0.07f, 0.06f), new Color(0.03f, 0.02f, 0.018f), 0.08f, 71, "blotch"));
+            Coat = Photo("denim_fabric", new Color(0.12f, 0.12f, 0.13f), 0.1f, 0f, "fabric",
+                Make(lit, new Color(0.09f, 0.09f, 0.1f), new Color(0.03f, 0.03f, 0.035f), 0.12f, 29, "grain"));
+            Pants = Photo("denim_fabric", new Color(0.09f, 0.09f, 0.1f), 0.08f, 0f, "fabric",
+                Make(lit, new Color(0.06f, 0.06f, 0.07f), new Color(0.02f, 0.02f, 0.025f), 0.1f, 31, "grain"));
             Skin = Make(lit, new Color(0.48f, 0.38f, 0.33f), new Color(0.24f, 0.17f, 0.15f), 0.24f, 37, "blotch");
             Paper = Make(lit, new Color(0.68f, 0.58f, 0.42f), new Color(0.4f, 0.32f, 0.22f), 0.08f, 41, "grain");
-            Metal = Make(lit, new Color(0.42f, 0.4f, 0.36f), new Color(0.16f, 0.15f, 0.13f), 0.62f, 43, "grit");
-            Metal.SetFloat("_Metallic", 0.72f);
+            Metal = Photo("rusty_metal_02", new Color(0.48f, 0.42f, 0.36f), 0.34f, 0.55f, "metal",
+                Make(lit, new Color(0.42f, 0.4f, 0.36f), new Color(0.16f, 0.15f, 0.13f), 0.62f, 43, "grit"));
+            Metal.SetFloat("_Metallic", 0.55f);
             Glass = Make(lit, new Color(0.05f, 0.07f, 0.08f), new Color(0.015f, 0.02f, 0.025f), 0.82f, 53, "glass");
             Glass.SetFloat("_Metallic", 0.04f);
-            Carpet = Make(lit, new Color(0.16f, 0.04f, 0.035f), new Color(0.04f, 0.015f, 0.012f), 0.06f, 61, "rug");
-            Boards = Make(lit, new Color(0.16f, 0.08f, 0.04f), new Color(0.05f, 0.025f, 0.012f), 0.22f, 67, "boards");
-            Fabric = Make(lit, new Color(0.1f, 0.07f, 0.06f), new Color(0.03f, 0.02f, 0.018f), 0.08f, 71, "blotch");
+            Carpet = Photo("dirty_carpet", new Color(0.42f, 0.26f, 0.24f), 0.05f, 0f, "carpet",
+                Make(lit, new Color(0.16f, 0.04f, 0.035f), new Color(0.04f, 0.015f, 0.012f), 0.06f, 61, "rug"));
             Key = Glow(new Color(0.78f, 0.58f, 0.24f), new Color(0.4f, 0.24f, 0.06f));
             Shard = Glow(new Color(0.78f, 0.88f, 0.92f), new Color(0.2f, 0.36f, 0.42f));
             Unlit = new Material(unlit);
@@ -71,7 +91,7 @@ namespace Figura
         {
             switch (name)
             {
-                case "wood": return Wood;
+                case "wood": return Floor;
                 case "plank": return Boards;
                 case "concrete": return Concrete;
                 case "tile": return Tile;
@@ -79,6 +99,99 @@ namespace Figura
                 case "thicket": return Thicket;
                 default: return Plaster;
             }
+        }
+
+        public static PhysicsMaterial Phys(Material mat)
+        {
+            var kind = mat != null ? mat.name : "wood";
+            var phys = new PhysicsMaterial(kind);
+            phys.bounciness = 0f;
+            phys.bounceCombine = PhysicsMaterialCombine.Minimum;
+            if (kind == "carpet" || kind == "fabric")
+            {
+                phys.dynamicFriction = 0.85f;
+                phys.staticFriction = 0.9f;
+            }
+            else if (kind == "concrete" || kind == "tile")
+            {
+                phys.dynamicFriction = 0.45f;
+                phys.staticFriction = 0.5f;
+            }
+            else if (kind == "dirt" || kind == "thicket" || kind == "bark")
+            {
+                phys.dynamicFriction = 0.7f;
+                phys.staticFriction = 0.75f;
+            }
+            else if (kind == "metal")
+            {
+                phys.dynamicFriction = 0.35f;
+                phys.staticFriction = 0.4f;
+            }
+            else
+            {
+                phys.dynamicFriction = 0.55f;
+                phys.staticFriction = 0.6f;
+            }
+            return phys;
+        }
+
+        static Material Photo(string id, Color tint, float smooth, float metal, string kind, Material fallback)
+        {
+            var albedo = Resources.Load<Texture2D>("Tex/" + id + "_diff");
+            var normal = Resources.Load<Texture2D>("Tex/" + id + "_nor");
+            var ao = Resources.Load<Texture2D>("Tex/" + id + "_ao");
+            var rough = Resources.Load<Texture2D>("Tex/" + id + "_rough");
+            if (albedo == null)
+            {
+                Debug.LogWarning("FIGURA_TEX missing " + id);
+                fallback.name = kind;
+                return fallback;
+            }
+            var mat = new Material(lit);
+            mat.name = kind;
+            mat.SetTexture("_BaseMap", albedo);
+            mat.SetColor("_BaseColor", tint);
+            mat.SetFloat("_Metallic", metal);
+            mat.SetFloat("_Smoothness", smooth);
+            if (normal != null)
+            {
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetFloat("_BumpScale", 0.9f);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            if (ao != null)
+            {
+                mat.SetTexture("_OcclusionMap", ao);
+                mat.SetFloat("_OcclusionStrength", 0.9f);
+                mat.EnableKeyword("_OCCLUSIONMAP");
+            }
+            var gloss = PackGloss(rough, metal);
+            if (gloss != null)
+            {
+                mat.SetTexture("_MetallicGlossMap", gloss);
+                mat.SetFloat("_Smoothness", 1f);
+                mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            Debug.Log("FIGURA_TEX " + id);
+            return mat;
+        }
+
+        static Texture2D PackGloss(Texture2D rough, float metal)
+        {
+            if (rough == null || !rough.isReadable) return null;
+            var packed = new Texture2D(rough.width, rough.height, TextureFormat.RGBA32, true, true);
+            packed.wrapMode = TextureWrapMode.Repeat;
+            packed.filterMode = FilterMode.Bilinear;
+            var src = rough.GetPixels();
+            var dst = new Color[src.Length];
+            for (int i = 0; i < src.Length; i++)
+            {
+                float smooth = 1f - src[i].r;
+                dst[i] = new Color(metal, metal, metal, smooth);
+            }
+            packed.SetPixels(dst);
+            packed.Apply(true, false);
+            return packed;
         }
 
         static Material Make(Shader shader, Color a, Color b, float smooth, int seed, string style)
@@ -166,7 +279,11 @@ namespace Figura
         {
             var block = new MaterialPropertyBlock();
             renderer.GetPropertyBlock(block);
-            block.SetVector("_BaseMap_ST", new Vector4(Mathf.Max(0.4f, x), Mathf.Max(0.4f, y), 0f, 0f));
+            var st = new Vector4(Mathf.Max(0.25f, x / TileMeters), Mathf.Max(0.25f, y / TileMeters), 0f, 0f);
+            block.SetVector("_BaseMap_ST", st);
+            block.SetVector("_BumpMap_ST", st);
+            block.SetVector("_OcclusionMap_ST", st);
+            block.SetVector("_MetallicGlossMap_ST", st);
             renderer.SetPropertyBlock(block);
         }
     }

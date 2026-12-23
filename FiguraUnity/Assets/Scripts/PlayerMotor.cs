@@ -18,6 +18,7 @@ namespace Figura
         float bob;
         float vertical;
         float jolt;
+        public string Ground = "wood";
 
         public void Boot()
         {
@@ -109,6 +110,40 @@ namespace Figura
             body.Move(wish * speed * Time.deltaTime + Vector3.up * vertical * Time.deltaTime);
             runningHeld = running;
             movingHeld = wish.sqrMagnitude > 0.1f && body.isGrounded;
+            SampleGround();
+        }
+
+        public void SampleGround()
+        {
+            Ground = "wood";
+            var origin = transform.position + Vector3.up * 0.45f;
+            var hits = Physics.RaycastAll(origin, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+            float best = 99f;
+            Collider ground = null;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider == null || hits[i].collider is CharacterController) continue;
+                if (hits[i].distance < best)
+                {
+                    best = hits[i].distance;
+                    ground = hits[i].collider;
+                }
+            }
+            if (ground != null)
+            {
+                var rend = ground.GetComponent<Renderer>();
+                if (rend != null && rend.sharedMaterial != null && !string.IsNullOrEmpty(rend.sharedMaterial.name))
+                    Ground = rend.sharedMaterial.name;
+                else if (ground.sharedMaterial != null)
+                    Ground = ground.sharedMaterial.name;
+            }
+            var p = transform.position;
+            for (int i = 0; i < HouseBuilder.Rugs.Count; i++)
+            {
+                var rug = HouseBuilder.Rugs[i];
+                if (p.x >= rug.xMin && p.x <= rug.xMax && p.z >= rug.yMin && p.z <= rug.yMax && p.y < 1.2f)
+                    Ground = "carpet";
+            }
         }
 
         bool runningHeld;
@@ -131,8 +166,13 @@ namespace Figura
                 Eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             }
 
-            bob += Time.deltaTime * (runningHeld ? 8f : 5.5f) * (movingHeld ? 1f : 0f);
-            var bobY = movingHeld ? Mathf.Sin(bob) * 0.02f : 0f;
+            float bobRate = runningHeld ? 8f : 5.5f;
+            float bobAmp = 0.02f;
+            if (Ground == "carpet" || Ground == "fabric") { bobRate *= 0.92f; bobAmp = 0.014f; }
+            else if (Ground == "concrete" || Ground == "tile" || Ground == "metal") { bobRate *= 1.06f; bobAmp = 0.024f; }
+            else if (Ground == "dirt" || Ground == "thicket") { bobAmp = 0.018f; }
+            bob += Time.deltaTime * bobRate * (movingHeld ? 1f : 0f);
+            var bobY = movingHeld ? Mathf.Sin(bob) * bobAmp : 0f;
             var kick = Vector3.zero;
             if (jolt > 0f)
             {
